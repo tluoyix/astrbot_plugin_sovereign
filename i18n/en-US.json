@@ -1,0 +1,23 @@
+{
+  "plugin_name": "Sovereign Core",
+  "pages.console.title": "Conversation Console",
+  "pages.console.desc": "Monitor vibe, cooling, and conversation graphs by UMO session. Cool or reset session state.",
+  "pages.config.title": "Plugin Config",
+  "pages.config.desc": "Choose your groups and keep the defaults. Open advanced settings when you need more control.",
+  "pages.setup.title": "Quick Setup",
+  "pages.setup.desc": "Configure target groups, decision and reply models, interaction style, and companion plugins in four steps.",
+  "pages.memory.title": "Notebook",
+  "pages.memory.desc": "Anniversaries, reminders, and slang trials; forget or mute tonight.",
+  "pages.replay.title": "Scene Replay",
+  "pages.replay.desc": "Color-block timeline of why the bot spoke or stayed quiet; no plaintext by default.",
+  "pages.learning.title": "Group Learning",
+  "pages.learning.desc": "Group learning review center: approve or reject proposals, browse jargon, affection records and member profiles.",
+  "pages.horizons.title": "Group Horizons",
+  "pages.horizons.desc": "Manage sources and the bookshelf, reading logs, interest pool, discussion questions and the horizons review queue.",
+  "pages.world.title": "Group World",
+  "pages.world.desc": "Persona clock, world books and character cards, life journal and the world activity feed.",
+  "pages.app.title": "Sovereign Core",
+  "pages.app.desc": "Settings, console, group learning, group horizons, group world, memory and replay in one workspace.",
+  "pages.persona.title": "Persona injection",
+  "pages.persona.desc": "Split the persona prompt into four injected blocks: logic zone, language zone, planner and jev."
+}

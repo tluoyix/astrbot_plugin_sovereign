@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<script src="../shared/series-workspace.js" data-plugin="astrbot_plugin_sovereign" data-view="app"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Paint the document canvas before any external resource can delay navigation. -->
+    <style>
+      html { background: #f3f4ef; color-scheme: light; }
+      html[data-ui-theme="night"] { background: #0c1412; color-scheme: dark; }
+    </style>
+    <script>
+      (() => {
+        const valid = value => value === "day" || value === "night";
+        const query = new URLSearchParams(location.search).get("ui");
+        let saved;
+        try { saved = localStorage.getItem("chat_dynamics_ui"); } catch {}
+        document.documentElement.dataset.uiTheme = valid(query) ? query : valid(saved) ? saved : "day";
+      })();
+    </script>
+    <!-- Shared controls and account preference -->
+    <script src="./theme.js"></script>
+    <title data-series-text="对话主控 · 参数配置">对话主控 · 参数配置</title>
+    <link rel="stylesheet" href="./plugin_nav.css" />
+    <link rel="stylesheet" href="./theme.css" />
+    <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="../shared/series-ui.css?v=1.20.5"><script type="module" src="../shared/series-panels.js?v=1.20.5"></script>  <link rel="stylesheet" href="./workspace.css"></head>
+  <body class="qx-settings">
+    <a class="skip-link" href="#configMain" data-series-text="跳到设置">跳到设置</a>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="app plugin-shell series-workspace">
+      <div class="plugin-layout">
+        <header class="plugin-side series-nav qx-topbar">
+          <nav id="pluginSideNav" class="plugin-side-nav series-tabs" aria-label="插件页面导航" data-series-aria-label="插件页面导航"></nav>
+          <div id="dynamics-series-panel" role="group" aria-label="搜索与语言"></div>
+        </header>
+        <div class="plugin-main">
+      <header class="topbar series-heading">
+        <div class="brand-copy">
+          <p class="eyebrow" data-series-text="统御核心">统御核心</p>
+          <div class="cd-title-row">
+            <h1 id="pageTitle" data-series-text="参数配置">参数配置</h1>
+            <details class="cd-info-tip ds-info-pop">
+              <summary aria-label="参数配置说明" title="参数配置说明">i</summary>
+              <p class="lede" id="pageDesc" data-series-text="选择生效群聊、决策模型和回复模型，核对后保存。">选择生效群聊、决策模型和回复模型，核对后保存。</p>
+            </details>
+          </div>
+        </div>
+          <label class="config-search"><span data-series-text="搜索全部设置">搜索全部设置</span><input id="configSearch" type="search" placeholder="搜索设置、旧名称或配置键" autocomplete="off"  data-series-placeholder="搜索设置、旧名称或配置键"/></label>
+        <div class="topbar-tools">
+          <nav class="page-nav" id="pageNav" aria-label="插件子页切换" data-series-aria-label="插件子页切换"></nav>
+          <div class="connection-state" role="status" aria-live="polite">
+            <span class="status-dot" id="linkLamp" aria-hidden="true"></span><span id="linkLabel" data-series-text="连接中">连接中</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="action-bar" role="region" aria-label="配置操作" data-series-aria-label="配置操作">
+        <div class="action-copy">
+          <strong id="actionTitle">尚未读取配置</strong>
+          <p class="ops-note" id="configNote" role="status" aria-live="polite"></p>
+          <p class="action-impact" id="configActionImpact" data-series-text="保存后请核对已应用和待重载项。">保存后请核对已应用和待重载项。</p>
+        </div>
+        <div class="action-buttons">
+          <button type="button" class="button button-quiet" id="btnOpenSetupWizard" data-series-text="重新进入快速引导">重新进入快速引导</button>
+          <button type="button" class="button button-quiet" id="btnConfigReload" data-series-text="重新读取">重新读取</button>
+          <button type="button" class="button" id="btnConfigApply" data-series-text="重新应用已存配置">重新应用已存配置</button>
+          <button type="button" class="button button-primary" id="btnConfigSave" disabled data-series-text="保存配置">保存配置</button>
+        </div>
+      </div>
+
+      <main class="content" id="configMain" tabindex="-1">
+        <section class="config-overview" aria-labelledby="configStartTitle">
+          <div class="overview-heading">
+            <h2 id="configStartTitle">当前运行路径</h2>
+            <span id="configOverviewState" class="overview-state" role="status">读取中</span>
+            <button id="toggleOverview" type="button" aria-expanded="false" aria-controls="overviewSteps" class="plain-action">展开详情</button>
+          </div>
+          <div class="overview-steps" id="overviewSteps">
+            <article class="overview-step">
+              <span class="step-label"><span>01</span> <span data-series-text="生效范围">生效范围</span></span>
+              <strong id="configScopeHeadline" data-series-text="读取中">读取中</strong>
+              <p id="configScopeStatus" role="status" aria-live="polite" data-series-text="正在读取生效范围…">正在读取生效范围…</p>
+            </article>
+            <article class="overview-step" id="decisionOverview">
+              <span class="step-label"><span>02</span> <span data-series-text="判断方式">判断方式</span></span>
+              <strong id="configDecisionHeadline" data-series-text="读取中">读取中</strong>
+              <p id="configDecisionStatus" role="status" aria-live="polite" data-series-text="正在读取判断路径…">正在读取判断路径…</p>
+            </article>
+            <article class="overview-step">
+              <span class="step-label"><span>03</span> <span data-series-text="回复与故障处理">回复与故障处理</span></span>
+              <strong id="configModelHeadline">读取中</strong>
+              <p id="configModelStatus" role="status" aria-live="polite">正在读取模型配置…</p>
+            </article>
+          </div>
+          <div class="config-conflicts hidden" id="configConflicts" role="status" aria-live="polite">
+            <div class="conflict-heading"><strong id="configConflictTitle" data-series-text="配置路径需要核对">配置路径需要核对</strong><span id="configConflictCount"></span></div>
+            <ul id="configConflictList"></ul>
+          </div>
+        </section>
+        <div class="settings-workspace">
+          <aside id="settingsIndex" tabindex="-1" class="settings-index" aria-label="设置目录">
+            <div class="config-mode" role="group" aria-label="设置复杂度" data-series-aria-label="设置复杂度">
+              <button type="button" class="button" id="btnBasicConfig" aria-pressed="true" data-series-text="常用">常用</button>
+              <button type="button" class="button button-quiet" id="btnAdvancedConfig" aria-pressed="false" data-series-text="全部">全部</button>
+            </div>
+            
+            <nav class="domain-nav" id="domainNav" aria-label="按功能浏览"></nav>
+            <div class="state-filters" role="group" aria-label="按状态查看全部设置">
+              <button id="showCustom" type="button" data-filter="custom" aria-pressed="false">自定义 <span>0</span></button>
+              <button id="showChanged" type="button" data-filter="changed" aria-pressed="false">未保存 <span>0</span></button>
+              <button id="showPending" type="button" data-filter="pending" aria-pressed="false">待生效 <span>0</span></button>
+            </div>
+            <a href="#modelConnectionTitle" class="model-link">模型与插件联动 <span aria-hidden="true">↘</span></a>
+          </aside>
+          <div class="settings-editor" id="settingsEditor">
+            <div class="section-title">
+              <div><h2 id="viewTitle" tabindex="-1">常用设置</h2>
+                <p class="ops-note" id="viewDescription"></p></div>
+              <button type="button" class="button button-quiet" id="exitFilter" hidden>返回浏览</button>
+            </div>
+            <div class="config-toolbar">
+          <label class="config-category"><span data-series-text="快速跳转">快速跳转</span><select id="configCategory"><option value="" data-series-text="正在读取分类…">正在读取分类…</option></select></label>
+          <div class="config-view-actions"><button type="button" class="button button-quiet" id="btnExpandGroups" data-series-text="全部展开">全部展开</button><button type="button" class="button button-quiet" id="btnCollapseGroups" data-series-text="全部收起">全部收起</button></div>
+              <button type="button" class="button button-quiet" id="showTechnical" aria-pressed="false">参数详情</button>
+              <p id="configResultCount" class="ops-note" role="status" aria-live="polite"></p>
+            </div>
+            <nav id="configCategoryNav" aria-label="配置分类导航" data-series-aria-label="配置分类导航"></nav>
+        <div class="ops-note error hidden" id="configMismatch" role="status"></div>
+        <div class="ops-note hidden" id="configWarnings" role="status" aria-live="polite"></div>
+        <div id="configEmpty" class="search-empty hidden" role="status"><h2 data-series-text="没有匹配的设置">没有匹配的设置</h2><p data-series-text="试试更短的关键词，或搜索参数名称。">试试更短的关键词，或搜索参数名称。</p><button type="button" class="button" id="btnClearSearch" data-series-text="清除搜索">清除搜索</button></div>
+        <div class="special-pages">
+          <button type="button" class="button" data-special-page="persona" data-audit-group="四阶段人设编辑器" data-search="人格与生活 四阶段人设编辑器 Logic 人格片段 Language 表达片段 Planner 规划倾向 Jev 参与判断片段 人设注入 · 逻辑区 人设注入 · 语言区 人设注入 · planner 小模型 人设注入 · jev 决策 sovereign_persona_inject_logic sovereign_persona_inject_language sovereign_persona_inject_planner sovereign_persona_inject_jev">四阶段人设编辑器 <span>4 项 · 前往专页 ↗</span></button>
+          <button type="button" class="button" data-special-page="horizons" data-search="见闻 · B站凭据与抖动 见闻 · B站共享 Cookie 角色见闻 · B站共享 Cookie 共享凭据 见闻 · B站拉取抖动上限(秒) sovereign_horizons_bilibili_shared_cookie sovereign_horizons_bilibili_poll_jitter_max">见闻 · B站凭据与抖动 <span>2 项 · 前往专页 ↗</span></button>
+        </div>
+        <div id="configForm" class="config-sections" aria-label="插件参数表单" aria-busy="true" data-series-aria-label="插件参数表单"></div>
+          </div>
+        </div>
+        <section class="model-connection" aria-labelledby="modelConnectionTitle">
+          <div>
+            <p class="eyebrow" data-series-text="模型服务">模型服务</p>
+            <div class="cd-title-row">
+              <h2 id="modelConnectionTitle" tabindex="-1" data-series-text="模型连接">模型连接</h2>
+              <details class="cd-info-tip ds-info-pop">
+                <summary aria-label="决策模型说明" title="决策模型说明">i</summary>
+                <p data-series-text="统御阶段使用普通聊天模型。基础参与判断可选择 Jev／原生抉择或普通 LLM。Jev 使用 AstrBot 的抉择模型；LLM 使用聊天模型，不要求配置 Jev。两套模型选择分别保留；回复正文与对象、话题归属仍独立配置。">统御阶段使用普通聊天模型。基础参与判断可选择 Jev／原生抉择或普通 LLM。Jev 使用 AstrBot 的抉择模型；LLM 使用聊天模型，不要求配置 Jev。两套模型选择分别保留；回复正文与对象、话题归属仍独立配置。</p>
+              </details>
+            </div>
+            <p id="jevConnectionStatus" role="status" aria-live="polite" data-series-text="正在读取决策模型列表…">正在读取决策模型列表…</p>
+          </div>
+          <div class="action-buttons">
+            <button type="button" class="button" id="btnRefreshModels" data-series-text="刷新模型列表">刷新模型列表</button>
+            <button type="button" class="button button-primary" id="btnUseJev" data-series-text="选择决策模型">选择决策模型</button>
+          </div>
+        </section>
+        <details class="integration-panel" id="integrationPanel">
+          <summary><span data-series-text="插件联动与设置归属">插件联动与设置归属</span><span id="integrationSummary" data-series-text="读取中">读取中</span></summary>
+          <div class="integration-panel-body">
+            <p data-series-text="本插件内置学习、见闻和世界。鱼的心、LivingMemory 与视觉工坊按需接入。">本插件内置学习、见闻和世界。鱼的心、LivingMemory 与视觉工坊按需接入。</p>
+            <div class="integration-toolbar">
+              <p id="integrationNote" role="status" aria-live="polite" data-series-text="正在核对插件与接口…">正在核对插件与接口…</p>
+              <button type="button" class="button button-quiet" id="btnIntegrationRefresh" data-series-text="刷新联动状态">刷新联动状态</button>
+            </div>
+            <div id="integrationCards" class="integration-cards" aria-busy="true"></div>
+          </div>
+        </details>
+        <aside class="config-diff-bar hidden" id="configDiffBar" role="region" aria-label="未保存修改对比" data-series-aria-label="未保存修改对比">
+          <div class="diff-summary">
+            <strong id="configDiffCount" data-series-text="0 项未保存修改">0 项未保存修改</strong>
+            <div class="diff-chips" id="configDiffList"></div>
+          </div>
+          <div class="action-buttons">
+            <button type="button" class="button button-quiet" id="btnDiffDiscard" data-series-text="还原未存修改">还原未存修改</button>
+            <button type="button" class="button button-primary" id="btnDiffSave" data-series-text="保存配置">保存配置</button>
+          </div>
+        </aside>
+        <button type="button" id="backToIndex" class="button back-to-index" hidden>↑ 设置目录</button>
+      </main>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<script src="../shared/series-workspace.js" data-plugin="astrbot_plugin_sovereign" data-view="app"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark"><title data-series-text="统御核心">统御核心</title>
+  <style>html{background:#f3f4ef;color-scheme:light}html[data-ui-theme="night"]{background:#0c1412;color-scheme:dark}</style>
+  <script>(()=>{let s;try{s=localStorage.getItem('chat_dynamics_ui')}catch{}const q=new URLSearchParams(location.search).get('ui');document.documentElement.dataset.uiTheme=['day','night'].includes(q)?q:s==='night'?'night':'day'})();</script>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./shell.css">
+  <link rel="stylesheet" href="./plugin_nav.css"><link rel="stylesheet" href="./theme.css">
+  <link rel="stylesheet" href="./monitor.css">
+<link rel="stylesheet" href="../shared/series-ui.css?v=1.20.5" />
+    <link rel="stylesheet" href="../shared/business.css" />
+    <script type="module" src="../shared/business.js"></script>
+  <script type="module" src="../shared/series-panels.js?v=1.20.5"></script></head>
+<body data-qx-workspace="sovereign">
+<div class="app plugin-shell series-workspace"><div class="plugin-layout">
+  <header class="plugin-side series-nav qx-topbar">
+    <nav id="pluginSideNav" class="plugin-side-nav series-tabs" aria-label="插件页面导航"></nav>
+          <div id="dynamics-series-panel" role="group" aria-label="搜索与语言"></div>
+  </header>
+  <main class="plugin-main" id="workspace" tabindex="-1">
+    <header class="top series-heading"><div class="heading"><div><p class="eyebrow">统御核心 · 会话与运行</p><h1>统御核心</h1><p class="lede">核对每轮判断、模块状态和回复结果。</p></div><span id="mode">连接中</span><span id="demo" hidden>离线示例</span></div>
+      <div class="controls"><span id="sv-stamp" role="status"></span>
+        <button id="pause" class="quiet" type="button" aria-pressed="false">暂停刷新</button>
+        <button class="solid" type="button" id="sv-reload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 10a8 8 0 1 0-.8 6M20 4v6h-6"/></svg>刷新</button>
+      </div>
+    </header>
+    <div id="warnings" role="status"></div>
+    <section id="sv-strip" aria-label="全局运行概览"></section>
+    <div class="bar"><div class="heading"><h2>会话观测</h2><select id="scope" aria-label="选择会话"><option value="">全部会话</option></select></div>
+      <div class="links"><button type="button" data-open="console" data-tab="sessions">会话管理 ↗</button><button type="button" data-open="replay">场景回放 ↗</button></div>
+    </div>
+    <section class="desk" aria-label="当日记录">
+      <section class="panel feed" aria-label="最近消息">
+        <div class="head"><h3>最近消息 <span id="qty"></span></h3><span class="minor" id="day"></span></div>
+        <div class="filters"><input id="search" type="search" placeholder="搜索消息或追踪编号" aria-label="搜索消息或追踪编号"><select id="filter" aria-label="按结果筛选"><option value="">全部</option><option value="sent">已发送</option><option value="quiet">未参与</option><option value="demo">彩排</option><option value="error">异常</option><option value="other">其他</option></select></div>
+        <div id="sv-chains"></div>
+      </section>
+      <section class="panel detail" id="detail" tabindex="-1" aria-label="单轮详情"></section>
+      <aside class="aside">
+        <section class="panel" id="sv-sessions" aria-label="会话当前状态"></section>
+        <section class="panel" id="sv-said" aria-label="当日彩排"></section>
+      </aside>
+    </section>
+    <details class="panel extra" id="overview"><summary>全部会话与运行参数</summary><div id="sessionList"></div></details>
+    <dialog id="p2-dialog" aria-labelledby="p2-title">
+      <header class="p2top">
+        <div class="head"><h2 id="p2-title">模块观测</h2><form method="dialog"><button class="quiet" autofocus>关闭</button></form></div>
+        <div id="p2-caption"></div>
+        <div class="tabs"><button data-period="turn">所选话轮</button><button data-period="current">当前会话</button><button id="p2-refresh">重新读取</button></div>
+      </header>
+      <div id="p2-body" role="region" aria-label="观测结果" tabindex="0"></div>
+    </dialog>
+    <dialog id="notice"><form method="dialog"><button class="quiet">关闭</button></form><h2 id="noticeTitle"></h2><div id="noticeBody"></div></dialog>
+  </main>
+</div></div>
+<script type="module" src="./app.js"></script>
+</body></html>

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<script src="../shared/series-workspace.js" data-plugin="astrbot_plugin_sovereign" data-view="app"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark"><title data-series-text="统御核心 · 世界">统御核心 · 世界</title>
+  <style>html{background:#f3f4ef;color-scheme:light}html[data-ui-theme="night"]{background:#0c1412;color-scheme:dark}</style>
+  <script>(()=>{let s;try{s=localStorage.getItem('chat_dynamics_ui')}catch{}const q=new URLSearchParams(location.search).get('ui');document.documentElement.dataset.uiTheme=['day','night'].includes(q)?q:s==='night'?'night':'day'})();</script>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./shell.css">
+  <link rel="stylesheet" href="./plugin_nav.css"><link rel="stylesheet" href="./theme.css"><link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="../shared/series-ui.css?v=1.20.5"><script type="module" src="../shared/series-panels.js?v=1.20.5"></script><link rel="stylesheet" href="../shared/business.css" />
+    <script type="module" src="../shared/business.js"></script>
+  </head><body data-qx-workspace="world"><div class="app plugin-shell series-workspace"><div class="plugin-layout">
+  <header class="plugin-side series-nav qx-topbar">
+          <nav id="pluginSideNav" class="plugin-side-nav series-tabs" aria-label="插件页面导航" data-series-aria-label="插件页面导航"></nav>
+          <div id="dynamics-series-panel" role="group" aria-label="搜索与语言"></div>
+        </header>
+  <main class="plugin-main" id="workspace" tabindex="-1">
+    <header class="topbar series-heading"><div><p class="eyebrow" data-series-text="统御核心 · 阅读与生活">统御核心 · 阅读与生活</p><h1 data-series-text="世界">世界</h1><p class="lede" data-series-text="查看角色日程，管理角色卡、世界书、创作和地图。">查看角色日程，管理角色卡、世界书、创作和地图。</p></div><button type="button" id="refresh" data-series-text="立即刷新">立即刷新</button></header>
+    <p id="status" role="status" aria-live="polite" data-series-text="正在连接…">正在连接…</p>
+    <div class="wd-inline"><label for="personaSelect" data-series-text="角色">角色</label><select id="personaSelect" aria-label="选择角色" data-series-aria-label="选择角色"></select><span id="healthNote" class="ops-note" role="status"></span></div>
+    <section class="metrics" aria-label="运行摘要" data-series-aria-label="运行摘要">
+      <div><span data-series-text="角色卡">角色卡</span><strong id="mCards">—</strong></div>
+      <div><span data-series-text="世界书">世界书</span><strong id="mBooks">—</strong></div>
+      <div><span data-series-text="今日日程项">今日日程项</span><strong id="mSchedule">—</strong></div>
+      <div><span data-series-text="生活事件">生活事件</span><strong id="mEvents">—</strong></div>
+      <div><span data-series-text="外联待审">外联待审</span><strong id="mOutreach">—</strong></div>
+      <div><span data-series-text="世界动态">世界动态</span><strong id="mActivity">—</strong></div>
+    </section>
+    <div class="qx-layout">
+      <div class="qx-stack">
+      <section class="wire-card" aria-labelledby="wdClockTitle">
+      <h2 id="wdClockTitle" data-series-text="角色时钟与今日日程">角色时钟与今日日程</h2>
+      <p class="section-copy" data-series-text="时钟随生活节律推进；步进一次会结算生理状态并落定当前日程 slot。日程可新增或删除。">时钟随生活节律推进；步进一次会结算生理状态并落定当前日程 slot。日程可新增或删除。</p>
+      <div id="clockState" class="wd-clock-grid" aria-live="polite"></div>
+      <div class="actions"><button type="button" id="btnTick" data-series-text="步进时钟">步进时钟</button></div>
+      <p id="clockStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <h3 class="wd-subtitle" data-series-text="今日日程">今日日程</h3>
+      <ul id="scheduleList" class="records"></ul>
+      <form id="scheduleForm" class="wd-schedule-form">
+        <input id="schedActivity" type="text" maxlength="160" required placeholder="活动内容（如：写手账）" aria-label="日程活动内容" data-series-aria-label="日程活动内容">
+        <input id="schedStart" type="time" value="09:00" aria-label="开始时间" data-series-aria-label="开始时间">
+        <input id="schedEnd" type="time" value="10:00" aria-label="结束时间" data-series-aria-label="结束时间">
+        <button type="submit" id="btnAddSchedule" data-series-text="新增日程">新增日程</button>
+      </form>
+      <p id="scheduleStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <h3 class="wd-subtitle" data-series-text="外联意图">外联意图</h3>
+      <ul id="outreachList" class="records"></ul>
+    </section>
+    <section class="wire-card" aria-labelledby="wdCardsTitle">
+      <h2 id="wdCardsTitle" data-series-text="角色卡列表">角色卡列表</h2>
+      <p class="section-copy" data-series-text="每张卡可导出 SillyTavern V2 JSON 或删除；下方可新建原生卡或粘贴 V1/V2 JSON 导入（内嵌角色书会一并落库）。">每张卡可导出 SillyTavern V2 JSON 或删除；下方可新建原生卡或粘贴 V1/V2 JSON 导入（内嵌角色书会一并落库）。</p>
+      <ul id="cardList" class="records"></ul>
+      <p id="cardStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <h3 class="wd-subtitle" data-series-text="新建角色卡">新建角色卡</h3>
+      <form id="cardForm" class="wd-form">
+        <input id="cardName" type="text" maxlength="80" required placeholder="角色名称" aria-label="角色名称" data-series-aria-label="角色名称">
+        <input id="cardPersona" type="text" maxlength="80" placeholder="绑定角色 ID（留空用当前角色）" aria-label="绑定角色 ID" data-series-aria-label="绑定角色 ID">
+        <input id="cardTags" type="text" maxlength="160" placeholder="标签，逗号分隔" aria-label="标签" data-series-aria-label="标签">
+        <textarea id="cardDescription" rows="3" maxlength="4000" placeholder="角色描述" aria-label="角色描述" data-series-aria-label="角色描述"></textarea>
+        <textarea id="cardPersonality" rows="2" maxlength="2000" placeholder="性格" aria-label="性格" data-series-aria-label="性格"></textarea>
+        <textarea id="cardScenario" rows="2" maxlength="2000" placeholder="场景" aria-label="场景" data-series-aria-label="场景"></textarea>
+        <textarea id="cardFirstMes" rows="2" maxlength="2000" placeholder="开场白（first_mes）" aria-label="开场白" data-series-aria-label="开场白"></textarea>
+        <button type="submit" id="btnCreateCard" data-series-text="创建角色卡">创建角色卡</button>
+      </form>
+      <h3 class="wd-subtitle" data-series-text="导入 SillyTavern 角色卡（V1/V2 JSON）">导入 SillyTavern 角色卡（V1/V2 JSON）</h3>
+      <form id="cardImportForm" class="wd-form">
+        <textarea id="cardImportJson" rows="6" placeholder="粘贴角色卡 JSON 对象（支持 spec=chara_card_v2 或 V1 平铺字段）" aria-label="角色卡 JSON" data-series-aria-label="角色卡 JSON"></textarea>
+        <button type="submit" id="btnImportCard" data-series-text="导入角色卡">导入角色卡</button>
+      </form>
+      <h3 class="wd-subtitle" data-series-text="导出预览（SillyTavern V2）">导出预览（SillyTavern V2）</h3>
+      <div class="actions"><button type="button" id="btnCardExportDownload" disabled data-series-text="下载 JSON">下载 JSON</button><button type="button" id="btnCardExportClose" data-series-text="收起导出">收起导出</button></div>
+      <pre id="cardExportBox" class="wd-json" hidden></pre>
+    </section>
+    <section class="wire-card" aria-labelledby="wdBooksTitle">
+      <h2 id="wdBooksTitle" data-series-text="世界书列表">世界书列表</h2>
+      <p class="section-copy" data-series-text="选择世界书后可编辑书属性、增删改条目、勾选批量启停，并用一段文本预览关键词匹配与注入预算。">选择世界书后可编辑书属性、增删改条目、勾选批量启停，并用一段文本预览关键词匹配与注入预算。</p>
+      <ul id="bookList" class="records"></ul>
+      <p id="bookStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <h3 class="wd-subtitle" data-series-text="世界书编辑">世界书编辑</h3>
+      <form id="bookForm" class="wd-form">
+        <select id="bookSelect" aria-label="选择世界书" data-series-aria-label="选择世界书"></select>
+        <input id="bookName" type="text" maxlength="80" placeholder="世界书名称" aria-label="世界书名称" data-series-aria-label="世界书名称">
+        <input id="bookDescription" type="text" maxlength="200" placeholder="描述" aria-label="世界书描述" data-series-aria-label="世界书描述">
+        <label class="wd-check"><input id="bookEnabled" type="checkbox" checked><span data-series-text="启用本书">启用本书</span></label>
+        <label class="wd-check"><input id="bookAutoScenario" type="checkbox" checked><span data-series-text="自动场景投票">自动场景投票</span></label>
+        <div class="actions"><button type="submit" id="btnSaveBook" data-series-text="保存世界书">保存世界书</button><button type="button" id="btnNewBook" data-series-text="新建空白书">新建空白书</button><button type="button" id="btnDeleteBook" data-series-text="删除世界书">删除世界书</button></div>
+      </form>
+      <h3 class="wd-subtitle" data-series-text="条目管理">条目管理</h3>
+      <div class="actions"><button type="button" id="btnEntryPickAll" data-series-text="全选条目">全选条目</button><button type="button" id="btnBatchEnable" data-series-text="批量启用">批量启用</button><button type="button" id="btnBatchDisable" data-series-text="批量停用">批量停用</button><button type="button" id="btnEntryNew" data-series-text="新增条目">新增条目</button></div>
+      <ul id="entryList" class="records"></ul>
+      <form id="entryForm" class="wd-form">
+        <input id="entryUid" type="text" maxlength="60" placeholder="条目 uid（留空为新增）" aria-label="条目 uid" data-series-aria-label="条目 uid">
+        <input id="entryName" type="text" maxlength="120" placeholder="条目名称" aria-label="条目名称" data-series-aria-label="条目名称">
+        <input id="entryKeys" type="text" maxlength="400" placeholder="关键词，逗号分隔" aria-label="关键词" data-series-aria-label="关键词">
+        <input id="entrySecondaryKeys" type="text" maxlength="400" placeholder="次级关键词（可选）" aria-label="次级关键词" data-series-aria-label="次级关键词">
+        <textarea id="entryContent" rows="4" maxlength="6000" placeholder="条目内容" aria-label="条目内容" data-series-aria-label="条目内容"></textarea>
+        <textarea id="entryBehavior" rows="2" maxlength="2000" placeholder="行为指引（可选）" aria-label="行为指引" data-series-aria-label="行为指引"></textarea>
+        <input id="entryScenarios" type="text" maxlength="200" placeholder="适用场景，逗号分隔（可选）" aria-label="适用场景" data-series-aria-label="适用场景">
+        <input id="entryPriority" type="number" value="100" step="1" aria-label="优先级" data-series-aria-label="优先级">
+        <label class="wd-check"><input id="entryConstant" type="checkbox"><span data-series-text="常驻条目">常驻条目</span></label>
+        <label class="wd-check"><input id="entryEnabled" type="checkbox" checked><span data-series-text="启用条目">启用条目</span></label>
+        <button type="submit" id="btnSaveEntry" data-series-text="保存条目">保存条目</button>
+      </form>
+      <p id="entryStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <h3 class="wd-subtitle" data-series-text="匹配预览">匹配预览</h3>
+      <form id="previewForm" class="wd-form">
+        <textarea id="previewText" rows="3" maxlength="4000" placeholder="待匹配的对话文本" aria-label="待匹配文本" data-series-aria-label="待匹配文本"></textarea>
+        <input id="previewScenario" type="text" maxlength="80" placeholder="指定场景（可选，留空自动投票）" aria-label="指定场景" data-series-aria-label="指定场景">
+        <button type="submit" id="btnPreview" data-series-text="预览注入">预览注入</button>
+      </form>
+      <p id="previewMeta" class="wd-meta"></p>
+      <pre id="previewBox" class="wd-json" hidden></pre>
+      <p id="previewStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="wdEventsTitle">
+      <h2 id="wdEventsTitle" data-series-text="生活事件 / 手账">生活事件 / 手账</h2>
+      <ul id="eventList" class="records"></ul>
+      <div class="wd-pager"><button type="button" id="eventPrev" data-series-text="上一页">上一页</button><span id="eventPageInfo" class="ops-note"></span><button type="button" id="eventNext" data-series-text="下一页">下一页</button></div>
+      <p id="eventStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="wdActivityTitle">
+      <h2 id="wdActivityTitle" data-series-text="动态流">动态流</h2>
+      <ul id="activityList" class="records"></ul>
+      <div class="wd-pager"><button type="button" id="activityPrev" data-series-text="上一页">上一页</button><span id="activityPageInfo" class="ops-note"></span><button type="button" id="activityNext" data-series-text="下一页">下一页</button></div>
+      <p id="activityStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <p id="manageStatus" class="ops-note" role="status" aria-live="polite"></p>
+    <section class="wire-card" aria-labelledby="wdProjectsTitle">
+      <h2 id="wdProjectsTitle" data-series-text="创作项目">创作项目</h2>
+      <p class="section-copy" data-series-text="新建项目后可续写段落、按段修订、暂停/恢复、定稿或删除；章节详情读取完整正文。">新建项目后可续写段落、按段修订、暂停/恢复、定稿或删除；章节详情读取完整正文。</p>
+      <ul id="projectList" class="records"></ul>
+      <p id="projectStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <h3 class="wd-subtitle" data-series-text="新建项目">新建项目</h3>
+      <form id="projectForm" class="wd-form">
+        <input id="projTitle" type="text" maxlength="80" required placeholder="项目标题" aria-label="项目标题" data-series-aria-label="项目标题">
+        <textarea id="projOutline" rows="3" maxlength="600" placeholder="大纲（可选）" aria-label="大纲" data-series-aria-label="大纲"></textarea>
+        <input id="projParts" type="number" min="1" max="8" value="3" aria-label="目标段落数" data-series-aria-label="目标段落数">
+        <button type="submit" id="btnStartProject" data-series-text="新建项目">新建项目</button>
+      </form>
+      <h3 class="wd-subtitle" data-series-text="续写 / 修订 / 改大纲">续写 / 修订 / 改大纲</h3>
+      <form id="projectEditForm" class="wd-form">
+        <select id="projectSelect" aria-label="选择项目" data-series-aria-label="选择项目"></select>
+        <select id="projAction" aria-label="项目操作" data-series-aria-label="项目操作">
+          <option value="write" data-series-text="续写新段落">续写新段落</option>
+          <option value="revise" data-series-text="修订指定段落">修订指定段落</option>
+          <option value="update_outline" data-series-text="更新标题与大纲">更新标题与大纲</option>
+        </select>
+        <input id="projSection" type="number" min="1" value="1" aria-label="段落编号" data-series-aria-label="段落编号">
+        <input id="projPartTitle" type="text" maxlength="80" placeholder="段落标题（可选）" aria-label="段落标题" data-series-aria-label="段落标题">
+        <textarea id="projText" rows="5" maxlength="1000" placeholder="正文（续写/修订必填，最多 1000 字）" aria-label="段落正文" data-series-aria-label="段落正文"></textarea>
+        <button type="submit" id="btnProjectEdit" data-series-text="提交创作操作">提交创作操作</button>
+      </form>
+      <div id="projectDetail" class="wd-detail" hidden></div>
+    </section>
+    <section class="wire-card" aria-labelledby="wdWorksTitle">
+      <h2 id="wdWorksTitle" data-series-text="生活写作 / 手稿 / 聊天约定">生活写作 / 手稿 / 聊天约定</h2>
+      <ul id="worksList" class="records"></ul>
+      <h3 class="wd-subtitle" data-series-text="聊天约定">聊天约定</h3>
+      <ul id="commitmentList" class="records"></ul>
+      <h3 class="wd-subtitle" data-series-text="载体手稿">载体手稿</h3>
+      <ul id="carrierNoteList" class="records"></ul>
+      <p id="worksStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="wdOutreachTitle">
+      <h2 id="wdOutreachTitle" data-series-text="外联意图队列">外联意图队列</h2>
+      <p class="section-copy" data-series-text="这里只维护意图队列状态（审批认领 / 标记已发送 / 取消 / 删除），不触发真实发送链路。">这里只维护意图队列状态（审批认领 / 标记已发送 / 取消 / 删除），不触发真实发送链路。</p>
+      <div class="wd-inline"><label for="outreachFilter" data-series-text="状态筛选">状态筛选</label><select id="outreachFilter" aria-label="外联状态筛选" data-series-aria-label="外联状态筛选"><option value="" data-series-text="全部">全部</option><option value="pending" data-series-text="待审">待审</option><option value="claimed" data-series-text="已认领">已认领</option><option value="sent" data-series-text="已发送">已发送</option><option value="cancelled" data-series-text="已取消">已取消</option><option value="expired" data-series-text="已过期">已过期</option></select></div>
+      <ul id="outreachQueueList" class="records"></ul>
+      <p id="outreachStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <h3 class="wd-subtitle" data-series-text="新建外联意图">新建外联意图</h3>
+      <form id="outreachForm" class="wd-form">
+        <input id="outreachTarget" type="text" maxlength="160" required placeholder="目标会话 UMO" aria-label="目标会话 UMO" data-series-aria-label="目标会话 UMO">
+        <input id="outreachTopic" type="text" maxlength="120" placeholder="话题（默认：主动联络）" aria-label="话题" data-series-aria-label="话题">
+        <textarea id="outreachDraft" rows="4" maxlength="2000" required placeholder="草稿正文" aria-label="草稿正文" data-series-aria-label="草稿正文"></textarea>
+        <button type="submit" id="btnCreateOutreach" data-series-text="创建意图">创建意图</button>
+      </form>
+    </section>
+    <section class="wire-card" aria-labelledby="wdMapTitle">
+      <h2 id="wdMapTitle" data-series-text="地点与路线（轻量文本地图）">地点与路线（轻量文本地图）</h2>
+      <p id="mapAssetNote" class="section-copy"></p>
+      <div id="mapSummary" class="wd-clock-grid" aria-live="polite"></div>
+      <ul id="placeList" class="records"></ul>
+      <p id="routeResult" class="wd-meta"></p>
+      <p id="mapStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <h3 class="wd-subtitle" data-series-text="新增 / 更新地点">新增 / 更新地点</h3>
+      <form id="placeForm" class="wd-form">
+        <input id="placeId" type="text" maxlength="60" placeholder="地点 id（留空按名称生成）" aria-label="地点 id" data-series-aria-label="地点 id">
+        <input id="placeName" type="text" maxlength="60" required placeholder="地点名称" aria-label="地点名称" data-series-aria-label="地点名称">
+        <input id="placeX" type="number" step="0.01" value="600" aria-label="X 坐标或经度" data-series-aria-label="X 坐标或经度">
+        <input id="placeY" type="number" step="0.01" value="400" aria-label="Y 坐标或纬度" data-series-aria-label="Y 坐标或纬度">
+        <input id="placeKind" type="text" maxlength="24" value="landmark" placeholder="类型（home/town/landmark…）" aria-label="地点类型" data-series-aria-label="地点类型">
+        <button type="submit" id="btnUpsertPlace" data-series-text="保存地点">保存地点</button>
+      </form>
+      <h3 class="wd-subtitle" data-series-text="现实坐标地图">现实坐标地图</h3>
+      <form id="realMapForm" class="wd-form">
+        <input id="realMapName" type="text" maxlength="60" required placeholder="地点名称" aria-label="现实地点名称" data-series-aria-label="现实地点名称">
+        <input id="realMapLat" type="number" step="0.0001" min="-85" max="85" required placeholder="纬度（-85…85）" aria-label="纬度" data-series-aria-label="纬度">
+        <input id="realMapLon" type="number" step="0.0001" min="-180" max="180" required placeholder="经度（-180…180）" aria-label="经度" data-series-aria-label="经度">
+        <input id="realMapTz" type="text" maxlength="60" placeholder="时区（留空用默认）" aria-label="时区" data-series-aria-label="时区">
+        <input id="realMapSpeed" type="number" step="0.1" min="1" max="15" value="4.5" aria-label="步行速度 km/h" data-series-aria-label="步行速度">
+        <button type="submit" id="btnRealMap" data-series-text="切换到现实地图">切换到现实地图</button>
+      </form>
+      <h3 class="wd-subtitle" data-series-text="虚拟地图">虚拟地图</h3>
+      <form id="virtualMapForm" class="wd-form wd-form-inline">
+        <input id="virtualSeed" type="text" maxlength="40" placeholder="地图种子（留空自动生成）" aria-label="地图种子" data-series-aria-label="地图种子">
+        <button type="submit" id="btnVirtualMap" data-series-text="重设虚拟地图">重设虚拟地图</button>
+        <button type="button" id="btnMapReset" data-series-text="恢复默认地图">恢复默认地图</button>
+      </form>
+    </section>
+    <section class="wire-card" aria-labelledby="wdWeatherTitle">
+      <h2 id="wdWeatherTitle" data-series-text="天气快照与气候配置">天气快照与气候配置</h2>
+      <div id="weatherSummary" class="wd-clock-grid" aria-live="polite"></div>
+      <div class="actions"><button type="button" id="btnWeatherRefresh" data-series-text="强制刷新天气">强制刷新天气</button></div>
+      <h3 class="wd-subtitle" data-series-text="未来预报">未来预报</h3>
+      <ul id="forecastList" class="records"></ul>
+      <p id="weatherStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <form id="weatherForm" class="wd-form">
+        <select id="weatherMode" aria-label="天气来源" data-series-aria-label="天气来源"><option value="simulated" data-series-text="模拟气候">模拟气候</option><option value="open_meteo" data-series-text="Open-Meteo 实况">Open-Meteo 实况</option></select>
+        <select id="weatherClimate" aria-label="气候类型" data-series-aria-label="气候类型"><option value="temperate" data-series-text="温带">温带</option><option value="warm" data-series-text="温暖">温暖</option><option value="cold" data-series-text="寒冷">寒冷</option><option value="dry" data-series-text="干燥">干燥</option></select>
+        <input id="weatherTimezone" type="text" maxlength="60" placeholder="时区（留空用默认）" aria-label="天气时区" data-series-aria-label="天气时区">
+        <input id="weatherLat" type="number" step="0.0001" min="-85" max="85" placeholder="纬度（实况模式需要）" aria-label="天气纬度" data-series-aria-label="天气纬度">
+        <input id="weatherLon" type="number" step="0.0001" min="-180" max="180" placeholder="经度（实况模式需要）" aria-label="天气经度" data-series-aria-label="天气经度">
+        <button type="submit" id="btnSaveWeather" data-series-text="保存天气配置">保存天气配置</button>
+      </form>
+    </section>
+    <section class="wire-card" aria-labelledby="wdStreamTitle">
+      <h2 id="wdStreamTitle" data-series-text="世界状态增量事件流">世界状态增量事件流</h2>
+      <p class="section-copy" data-series-text="按 seq 游标拉取增量事件；游标归零会返回完整世界快照。">按 seq 游标拉取增量事件；游标归零会返回完整世界快照。</p>
+      <p id="streamMeta" class="wd-meta"></p>
+      <div class="actions"><button type="button" id="btnStreamPoll" data-series-text="拉取增量">拉取增量</button><button type="button" id="btnStreamReset" data-series-text="归零并取快照">归零并取快照</button></div>
+      <p id="streamSnapshot" class="wd-body" hidden></p>
+      <ul id="streamList" class="records"></ul>
+      <p id="streamStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="wdCommandsTitle">
+      <h2 id="wdCommandsTitle" data-series-text="已注册命令与 LLM 工具">已注册命令与 LLM 工具</h2>
+      <p id="commandMeta" class="wd-meta"></p>
+      <ul id="commandList" class="records"></ul>
+      <h3 class="wd-subtitle" data-series-text="LLM 工具">LLM 工具</h3>
+      <ul id="toolList" class="records"></ul>
+      <p id="commandStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="wdConfigTitle">
+      <h2 id="wdConfigTitle" data-series-text="世界配置">世界配置</h2>
+      <p class="section-copy" data-series-text="按 schema 分组编辑（安静时段、日程与叙事参数、世界书注入、地图天气）。只提交改动项；重置需二次确认。">按 schema 分组编辑（安静时段、日程与叙事参数、世界书注入、地图天气）。只提交改动项；重置需二次确认。</p>
+      <p id="configMeta" class="wd-meta"></p>
+      <div class="actions"><button type="button" id="configReload" data-series-text="重新读取配置">重新读取配置</button><button type="button" id="configSave" data-series-text="保存改动">保存改动</button><button type="button" id="configReset" data-series-text="重置全部配置">重置全部配置</button></div>
+      <div id="configGroups"></div>
+      <p id="configStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    </div>
+    </div>
+  </main></div></div><script type="module" src="./app.js"></script></body></html>

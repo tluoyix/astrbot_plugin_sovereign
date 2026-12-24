@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<script src="../shared/series-workspace.js" data-plugin="astrbot_plugin_sovereign" data-view="app"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark"><title data-series-text="统御核心 · 学习审查">统御核心 · 学习审查</title>
+  <style>html{background:#f3f4ef;color-scheme:light}html[data-ui-theme="night"]{background:#0c1412;color-scheme:dark}</style>
+  <script>(()=>{let s;try{s=localStorage.getItem('chat_dynamics_ui')}catch{}const q=new URLSearchParams(location.search).get('ui');document.documentElement.dataset.uiTheme=['day','night'].includes(q)?q:s==='night'?'night':'day'})();</script>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./shell.css">
+  <link rel="stylesheet" href="./plugin_nav.css"><link rel="stylesheet" href="./theme.css"><link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="../shared/series-ui.css?v=1.20.5"><script type="module" src="../shared/series-panels.js?v=1.20.5"></script><link rel="stylesheet" href="../shared/business.css" />
+    <script type="module" src="../shared/business.js"></script>
+  </head><body data-qx-workspace="learning"><div class="app plugin-shell series-workspace"><div class="plugin-layout">
+  <header class="plugin-side series-nav qx-topbar">
+          <nav id="pluginSideNav" class="plugin-side-nav series-tabs" aria-label="插件页面导航" data-series-aria-label="插件页面导航"></nav>
+          <div id="dynamics-series-panel" role="group" aria-label="搜索与语言"></div>
+        </header>
+  <main class="plugin-main" id="workspace" tabindex="-1">
+    <header class="topbar series-heading"><div><p class="eyebrow" data-series-text="统御核心 · 记忆与成长">统御核心 · 记忆与成长</p><h1 data-series-text="学习审查">学习审查</h1><p class="lede" data-series-text="按会话审查用语、表达和群友资料，检查已批准的内容与使用记录。">按会话审查用语、表达和群友资料，检查已批准的内容与使用记录。</p></div><button type="button" id="refresh" data-series-text="立即刷新">立即刷新</button></header>
+    <p id="status" role="status" aria-live="polite" data-series-text="正在连接…">正在连接…</p>
+    <section class="metrics" aria-label="运行摘要" data-series-aria-label="运行摘要">
+      <div><span data-series-text="可审提案">可审提案</span><strong id="mReady">—</strong></div>
+      <div><span data-series-text="待初审">待初审</span><strong id="mWaiting">—</strong></div>
+      <div><span data-series-text="已失效">已失效</span><strong id="mStale">—</strong></div>
+      <div><span data-series-text="已应用">已应用</span><strong id="mApplied">—</strong></div>
+      <div><span data-series-text="生效群聊">生效群聊</span><strong id="mScopes">—</strong></div>
+      <div><span data-series-text="运行任务">运行任务</span><strong id="mJobs">—</strong></div>
+    </section>
+    <div class="qx-layout">
+      <div class="qx-stack">
+      <section class="wire-card" aria-labelledby="learnQueueTitle">
+      <h2 id="learnQueueTitle" data-series-text="审查队列">审查队列</h2>
+      <div class="actions">
+        <select id="scopeSelect" aria-label="选择群聊" data-series-aria-label="选择群聊"></select>
+        <button type="button" class="button" data-view="ready" aria-pressed="true" data-series-text="可审">可审</button>
+        <button type="button" class="button" data-view="all" aria-pressed="false" data-series-text="全部待决">全部待决</button>
+        <button type="button" class="button" data-view="stale" aria-pressed="false" data-series-text="失效">失效</button>
+        <button type="button" class="button" data-view="held" aria-pressed="false" data-series-text="任务保留">任务保留</button>
+        <input id="queueQuery" type="search" placeholder="搜索词条 / 成员 / 理由" aria-label="搜索提案" data-series-aria-label="搜索提案">
+        <button type="button" id="btnQueueSearch" data-series-text="搜索">搜索</button>
+        <button type="button" id="btnArchiveStale" data-series-text="清空本群失效提案">清空本群失效提案</button>
+      </div>
+      <ul id="queueList" class="records"></ul>
+      <div class="actions"><button type="button" id="queuePrev" data-series-text="上一页">上一页</button><span id="queuePageInfo" class="ops-note"></span><button type="button" id="queueNext" data-series-text="下一页">下一页</button></div>
+      <p id="queueStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnLibraryTitle">
+      <h2 id="learnLibraryTitle" data-series-text="本群已批准的资料">本群已批准的资料</h2>
+      <p class="section-copy" data-series-text="黑话解释群里的用词。好感反映角色对群友的亲近程度。语言表达按情境列出群里常用的说法。">黑话解释群里的用词。好感反映角色对群友的亲近程度。语言表达按情境列出群里常用的说法。</p>
+      <div class="actions library-tabs" role="group" aria-labelledby="learnLibraryTitle">
+        <button type="button" id="btnLibJargon" aria-pressed="true" data-series-text="黑话词库">黑话词库</button>
+        <button type="button" id="btnLibAffection" aria-pressed="false" data-series-text="好感记录">好感记录</button>
+        <button type="button" id="btnLibExpressions" aria-pressed="false" data-series-text="语言表达">语言表达</button>
+      </div>
+      <p id="expressionHelp" class="section-copy" hidden data-series-text="这里只显示本群审核通过的说法。决定回复后，系统会从合适的表达中抽取最多 3 条。常用说法更容易入选，少见说法也有机会。没有合适的就不用。手动示例见「参数配置 → 全部 → 语言表达学习」。">这里只显示本群审核通过的说法。决定回复后，系统会从合适的表达中抽取最多 3 条。常用说法更容易入选，少见说法也有机会。没有合适的就不用。手动示例见「参数配置 → 全部 → 语言表达学习」。</p>
+      <p id="expressionDisabled" class="gap-note" hidden data-series-text="语言表达学习已关闭。仍可查看以前通过审核的表达。">语言表达学习已关闭。仍可查看以前通过审核的表达。</p>
+      <ul id="libraryList" class="records"></ul>
+      <button type="button" id="btnMoreExpressions" hidden data-series-text="查看更多表达">查看更多表达</button>
+      <p id="libraryStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnMembersTitle">
+      <h2 id="learnMembersTitle" data-series-text="群友画像">群友画像</h2>
+      <p class="section-copy" data-series-text="观察统计与候选印象尚未批准，不注入回复；点群友查看已批准资料与互动关系。">观察统计与候选印象尚未批准，不注入回复；点群友查看已批准资料与互动关系。</p>
+      <div class="actions">
+        <input id="memberQuery" type="search" placeholder="搜索群友昵称 / ID" aria-label="搜索群友" data-series-aria-label="搜索群友">
+        <button type="button" id="btnMembers" data-series-text="查询群友">查询群友</button>
+      </div>
+      <ul id="memberList" class="records"></ul>
+      <div class="actions"><button type="button" id="memberPrev" data-series-text="上一页">上一页</button><span id="memberPageInfo" class="ops-note"></span><button type="button" id="memberNext" data-series-text="下一页">下一页</button></div>
+      <pre id="memberDetail" hidden></pre>
+      <p id="memberStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnBatchTitle">
+      <h2 id="learnBatchTitle" data-series-text="批量审查">批量审查</h2>
+      <p class="section-copy" data-series-text="选择群聊后在上方队列勾选同群提案，即可批量批准 / 拒绝 / 送 LLM 审查；任务可暂停、恢复、取消或重试失败项。">选择群聊后在上方队列勾选同群提案，即可批量批准 / 拒绝 / 送 LLM 审查；任务可暂停、恢复、取消或重试失败项。</p>
+      <div class="actions">
+        <span id="batchSelInfo" class="ops-note"></span>
+        <button type="button" id="btnBatchApprove" disabled data-series-text="批量批准">批量批准</button>
+        <button type="button" id="btnBatchReject" disabled data-series-text="批量拒绝">批量拒绝</button>
+        <button type="button" id="btnBatchReview" disabled data-series-text="送批量 LLM 审查">送批量 LLM 审查</button>
+        <button type="button" id="btnGovArchive" disabled data-series-text="归档所选失效">归档所选失效</button>
+        <button type="button" id="btnGovRelease" disabled data-series-text="释放所选保留">释放所选保留</button>
+        <button type="button" id="btnBatchClear" disabled data-series-text="清空选择">清空选择</button>
+        <button type="button" id="btnRefreshJobs" data-series-text="刷新任务">刷新任务</button>
+      </div>
+      <ul id="batchJobList" class="records"></ul>
+      <p id="batchStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnGroupBatchTitle">
+      <h2 id="learnGroupBatchTitle" data-series-text="按群友分组审查">按群友分组审查</h2>
+      <p class="section-copy" data-series-text="同一群友（或本群整体）的待决提案可整组批准，一次最多 20 条。">同一群友（或本群整体）的待决提案可整组批准，一次最多 20 条。</p>
+      <div class="actions">
+        <select id="groupSelect" aria-label="选择提案分组" data-series-aria-label="选择提案分组"></select>
+        <button type="button" id="btnLoadGroup" data-series-text="加载该组提案">加载该组提案</button>
+        <button type="button" id="btnGroupApprove" disabled data-series-text="批量批准所选">批量批准所选</button>
+      </div>
+      <ul id="groupProposalList" class="records"></ul>
+      <div class="actions"><button type="button" id="groupPrev" disabled data-series-text="上一页">上一页</button><span id="groupPageInfo" class="ops-note"></span><button type="button" id="groupNext" disabled data-series-text="下一页">下一页</button></div>
+      <p id="groupStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnPreviewTitle">
+      <h2 id="learnPreviewTitle" data-series-text="回复预览">回复预览</h2>
+      <p class="section-copy" data-series-text="预览已批准资料注入某群友回复的效果；只读取快照，不调用模型、不发送消息。">预览已批准资料注入某群友回复的效果；只读取快照，不调用模型、不发送消息。</p>
+      <div class="actions">
+        <input id="previewMember" type="text" placeholder="群友 ID" aria-label="群友 ID" data-series-aria-label="群友 ID">
+        <input id="previewQuery" type="text" placeholder="模拟发言（可留空）" aria-label="模拟发言" data-series-aria-label="模拟发言">
+        <button type="button" id="btnPreview" data-series-text="预览注入效果">预览注入效果</button>
+      </div>
+      <pre id="previewDetail" hidden></pre>
+      <p id="previewStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnGovernTitle">
+      <h2 id="learnGovernTitle" data-series-text="运营治理">运营治理</h2>
+      <p class="section-copy" data-series-text="运营预设一键调整学习频率与审查方式；也可按类别微调审查方式后保存。">运营预设一键调整学习频率与审查方式；也可按类别微调审查方式后保存。</p>
+      <ul id="presetList" class="records"></ul>
+      <div id="reviewModeList" class="mode-grid"></div>
+      <div class="actions"><button type="button" id="btnSaveModes" data-series-text="保存审查方式">保存审查方式</button></div>
+      <p id="governStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnUsageTitle">
+      <h2 id="learnUsageTitle" data-series-text="LLM 用量">LLM 用量</h2>
+      <pre id="llmUsageSummary"></pre>
+      <div class="actions"><button type="button" id="btnLoadUsage" data-series-text="读取本群注入明细">读取本群注入明细</button></div>
+      <ul id="usageList" class="records"></ul>
+      <div class="actions"><button type="button" id="usagePrev" disabled data-series-text="上一页">上一页</button><span id="usagePageInfo" class="ops-note"></span><button type="button" id="usageNext" disabled data-series-text="下一页">下一页</button></div>
+      <p id="usageStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnSocialTitle">
+      <h2 id="learnSocialTitle" data-series-text="群社交概览">群社交概览</h2>
+      <p class="section-copy" data-series-text="全群互动统计与代表关系，仅基于群聊证据，不代表现实关系。">全群互动统计与代表关系，仅基于群聊证据，不代表现实关系。</p>
+      <div class="actions">
+        <input id="socialQuery" type="search" placeholder="聚焦群友昵称 / ID（可留空）" aria-label="聚焦群友" data-series-aria-label="聚焦群友">
+        <button type="button" id="btnLoadSocial" data-series-text="读取群社交">读取群社交</button>
+      </div>
+      <pre id="socialDetail" hidden></pre>
+      <p id="socialStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnAnalyzeTitle">
+      <h2 id="learnAnalyzeTitle" data-series-text="立刻分析">立刻分析</h2>
+      <p class="section-copy" data-series-text="为选中的群聊和角色安排分析。语言表达仍需满足样本量和分析间隔要求，任务完成后刷新查看。">为选中的群聊和角色安排分析。语言表达仍需满足样本量和分析间隔要求，任务完成后刷新查看。</p>
+      <div class="actions">
+        <input id="analyzePersona" type="text" list="analyzePersonaOptions" placeholder="角色 persona（自动带出本群已知角色）" aria-label="分析角色" data-series-aria-label="分析角色">
+        <datalist id="analyzePersonaOptions"></datalist>
+        <button type="button" id="btnAnalyze" data-series-text="立刻分析这群">立刻分析这群</button>
+      </div>
+      <p id="analyzeStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnJargonTitle">
+      <h2 id="learnJargonTitle" data-series-text="手动教黑话">手动教黑话</h2>
+      <p class="section-copy" data-series-text="纠正本群已生效黑话的释义：选择词条后填写新释义与理由，生成纠正提案进入审查流程；批准后才替换旧释义。">纠正本群已生效黑话的释义：选择词条后填写新释义与理由，生成纠正提案进入审查流程；批准后才替换旧释义。</p>
+      <div class="actions">
+        <select id="jargonEntrySelect" aria-label="选择黑话词条" data-series-aria-label="选择黑话词条"></select>
+        <button type="button" id="btnLoadJargon" data-series-text="加载本群黑话">加载本群黑话</button>
+        <button type="button" id="jargonEntryPrev" disabled data-series-text="上一页">上一页</button>
+        <button type="button" id="jargonEntryNext" disabled data-series-text="下一页">下一页</button>
+      </div>
+      <pre id="jargonCurrent" hidden></pre>
+      <form id="jargonForm">
+        <label for="jargonMeaning" data-series-text="新释义">新释义</label>
+        <textarea id="jargonMeaning" rows="3" maxlength="1000" placeholder="这个词在群里到底是什么意思" aria-label="新释义" data-series-aria-label="新释义"></textarea>
+        <label for="jargonReason" data-series-text="纠正理由（必填）">纠正理由（必填）</label>
+        <input id="jargonReason" type="text" maxlength="1000" placeholder="为什么这样纠正" aria-label="纠正理由" data-series-aria-label="纠正理由">
+        <div class="actions"><button type="submit" id="btnJargonPropose" data-series-text="提交纠正提案">提交纠正提案</button></div>
+      </form>
+      <p id="jargonStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnWorkbenchTitle">
+      <h2 id="learnWorkbenchTitle" data-series-text="词库工作台">词库工作台</h2>
+      <p class="section-copy" data-series-text="跨群聚合全部提案记录（含已决与归档），按状态 / 类别 / 关键词筛选；与上方已生效资料库互补。">跨群聚合全部提案记录（含已决与归档），按状态 / 类别 / 关键词筛选；与上方已生效资料库互补。</p>
+      <div class="actions">
+        <select id="wbScope" aria-label="工作台群聊筛选" data-series-aria-label="工作台群聊筛选"></select>
+        <select id="wbState" aria-label="状态筛选" data-series-aria-label="状态筛选">
+          <option value="" data-series-text="全部状态">全部状态</option>
+          <option value="pending" data-series-text="待审查">待审查</option>
+          <option value="reviewed" data-series-text="已初审">已初审</option>
+          <option value="applied" data-series-text="已生效">已生效</option>
+          <option value="rejected" data-series-text="已拒绝">已拒绝</option>
+          <option value="rolled_back" data-series-text="已回滚">已回滚</option>
+          <option value="archived" data-series-text="已归档">已归档</option>
+        </select>
+        <select id="wbCategory" aria-label="类别筛选" data-series-aria-label="类别筛选"></select>
+        <input id="wbQuery" type="search" placeholder="搜索词条 / 成员 / 内容" aria-label="工作台搜索" data-series-aria-label="工作台搜索">
+        <button type="button" id="btnLoadWorkbench" data-series-text="查询工作台">查询工作台</button>
+      </div>
+      <ul id="workbenchList" class="records"></ul>
+      <div class="actions"><button type="button" id="wbPrev" disabled data-series-text="上一页">上一页</button><span id="wbPageInfo" class="ops-note"></span><button type="button" id="wbNext" disabled data-series-text="下一页">下一页</button></div>
+      <p id="wbStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="learnHistoryTitle">
+      <h2 id="learnHistoryTitle" data-series-text="历史归档">历史归档</h2>
+      <p class="section-copy" data-series-text="本群旧版学习数据的归档记录（legacy archive），按类别分页浏览；只读，不注入回复。">本群旧版学习数据的归档记录（legacy archive），按类别分页浏览；只读，不注入回复。</p>
+      <div class="actions">
+        <select id="historyCategory" aria-label="历史类别筛选" data-series-aria-label="历史类别筛选"></select>
+        <button type="button" id="btnLoadHistory" data-series-text="读取历史归档">读取历史归档</button>
+      </div>
+      <ul id="historyList" class="records"></ul>
+      <div class="actions"><button type="button" id="historyPrev" disabled data-series-text="上一页">上一页</button><span id="historyPageInfo" class="ops-note"></span><button type="button" id="historyNext" disabled data-series-text="下一页">下一页</button></div>
+      <p id="historyStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card danger-zone" aria-labelledby="learnPurgeTitle">
+      <h2 id="learnPurgeTitle" data-series-text="清空本群学习数据">清空本群学习数据</h2>
+      <p class="section-copy danger-copy" data-series-text="不可逆操作：永久删除本群全部提案、词条、好感、画像、观察事件、用量与归档，无法恢复。">不可逆操作：永久删除本群全部提案、词条、好感、画像、观察事件、用量与归档，无法恢复。</p>
+      <p class="ops-note"><span data-series-text="将清空的完整会话标识：">将清空的完整会话标识：</span><code id="purgeScopeLabel" class="purge-scope">—</code></p>
+      <div class="actions">
+        <input id="purgeConfirm" type="text" autocomplete="off" placeholder="逐字输入上方完整会话标识以确认" aria-label="输入会话标识确认清空" data-series-aria-label="输入会话标识确认清空">
+        <button type="button" id="btnPurge" class="button-danger" disabled data-series-text="永久清空本群">永久清空本群</button>
+      </div>
+      <p id="purgeStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    </div>
+    </div>
+  </main></div></div><script type="module" src="./app.js"></script></body></html>

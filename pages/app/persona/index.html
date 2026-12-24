@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<script src="../shared/series-workspace.js" data-plugin="astrbot_plugin_sovereign" data-view="app"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark"><title data-series-text="统御核心 · 人设注入">统御核心 · 人设注入</title>
+  <style>html{background:#f3f4ef;color-scheme:light}html[data-ui-theme="night"]{background:#0c1412;color-scheme:dark}</style>
+  <script>(()=>{let s;try{s=localStorage.getItem('chat_dynamics_ui')}catch{}const q=new URLSearchParams(location.search).get('ui');document.documentElement.dataset.uiTheme=['day','night'].includes(q)?q:s==='night'?'night':'day'})();</script>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./shell.css">
+  <link rel="stylesheet" href="./plugin_nav.css"><link rel="stylesheet" href="./theme.css"><link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="../shared/series-ui.css?v=1.20.5"><script type="module" src="../shared/series-panels.js?v=1.20.5"></script><link rel="stylesheet" href="../shared/business.css" />
+    <script type="module" src="../shared/business.js"></script>
+  </head><body data-qx-workspace="persona"><div class="app plugin-shell series-workspace"><div class="plugin-layout">
+  <header class="plugin-side series-nav qx-topbar">
+          <nav id="pluginSideNav" class="plugin-side-nav series-tabs" aria-label="插件页面导航" data-series-aria-label="插件页面导航"></nav>
+          <div id="dynamics-series-panel" role="group" aria-label="搜索与语言"></div>
+        </header>
+  <main class="plugin-main" id="workspace" tabindex="-1">
+    <header class="topbar series-heading"><div><p class="eyebrow" data-series-text="统御核心 · 人格与表达">统御核心 · 人格与表达</p><h1 data-series-text="人设注入">人设注入</h1><p class="lede" data-series-text="核对人格来源，分别编辑逻辑、表达、规划和参与判断。只有保存后才会写入配置。">核对人格来源，分别编辑逻辑、表达、规划和参与判断。只有保存后才会写入配置。</p></div><button type="button" id="refresh" data-series-text="立即刷新">立即刷新</button></header>
+    <p id="status" role="status" aria-live="polite" data-series-text="正在连接…">正在连接…</p>
+    <div class="qx-persona-grid">
+    <section class="wire-card" aria-labelledby="piPersonaTitle">
+      <h2 id="piPersonaTitle" data-series-text="当前人设">当前人设</h2>
+      <p class="section-copy" data-series-text="导入后，先核对各段内容。只有点击保存人设才会写入配置。">导入后，先核对各段内容。只有点击保存人设才会写入配置。</p>
+      <div class="metrics" aria-label="人设摘要" data-series-aria-label="人设摘要">
+        <div><span data-series-text="人设 ID">人设 ID</span><strong id="personaId">—</strong></div>
+        <div><span data-series-text="字数">字数</span><strong id="personaChars">—</strong></div>
+        <div><span data-series-text="分节数">分节数</span><strong id="personaSections">—</strong></div>
+      </div>
+      <ul id="sectionList" class="records"></ul>
+      <div class="actions">
+        <button type="button" id="btnImport" data-series-text="从当前人设导入并分节">从当前人设导入并分节</button>
+        <button type="button" id="btnClear" data-series-text="清空草稿">清空草稿</button>
+        <button type="button" id="btnSave" data-series-text="保存人设">保存人设</button>
+      </div>
+      <p id="saveStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="piFieldsTitle" data-audit-group="四阶段人设编辑器">
+      <h2 id="piFieldsTitle" data-series-text="四份注入内容">四份注入内容</h2>
+      <p class="section-copy" data-series-text="只保存改动的区域。清空后保存，逻辑区与 Jev 恢复使用完整人设，语言区与 Planner 不再追加内容。">只保存改动的区域。清空后保存，逻辑区与 Jev 恢复使用完整人设，语言区与 Planner 不再追加内容。</p>
+      <div class="pi-field">
+        <div class="qx-stage-line"><span class="qx-stage">Logic · 内容与意图</span><button type="button" data-revert-zone="logic" disabled>撤销此段</button></div>
+        <label for="persona_inject_logic" data-series-text="逻辑区（说什么）">逻辑区（说什么）</label>
+        <textarea id="persona_inject_logic" rows="12" maxlength="20000" spellcheck="false" aria-label="逻辑区注入内容" data-series-aria-label="逻辑区注入内容"></textarea>
+        <p class="pi-count"><span id="count_logic">0</span> / 20000</p>
+      </div>
+      <div class="pi-field">
+        <div class="qx-stage-line"><span class="qx-stage">Language · 措辞与语气</span><button type="button" data-revert-zone="language" disabled>撤销此段</button></div>
+        <label for="persona_inject_language" data-series-text="语言区（怎么说）">语言区（怎么说）</label>
+        <textarea id="persona_inject_language" rows="10" maxlength="20000" spellcheck="false" aria-label="语言区注入内容" data-series-aria-label="语言区注入内容"></textarea>
+        <p class="pi-count"><span id="count_language">0</span> / 20000</p>
+      </div>
+      <div class="pi-field">
+        <div class="qx-stage-line"><span class="qx-stage">Planner · 规划倾向</span><button type="button" data-revert-zone="planner" disabled>撤销此段</button></div>
+        <label for="persona_inject_planner" data-series-text="planner 小模型（判开口）">planner 小模型（判开口）</label>
+        <p class="section-copy" data-series-text="导入时由模型把整坨人设提炼成「开口决策倾向」（何时开口/沉默、对熟人/生人、话题立场、护短点、喜恶讨厌，≤400字），给细筛开口用，不是传记也不是禁令清单。对说话人的好感关系每轮自动投影。400 字仅限导入提炼，手动编辑上限为 20000。">导入时由模型把整坨人设提炼成「开口决策倾向」（何时开口/沉默、对熟人/生人、话题立场、护短点、喜恶讨厌，≤400字），给细筛开口用，不是传记也不是禁令清单。对说话人的好感关系每轮自动投影。400 字仅限导入提炼，手动编辑上限为 20000。</p>
+        <textarea id="persona_inject_planner" rows="6" maxlength="20000" spellcheck="false" aria-label="planner 注入内容" data-series-aria-label="planner 注入内容"></textarea>
+        <p class="pi-count"><span id="count_planner">0</span> / 20000</p>
+      </div>
+      <div class="pi-field">
+        <div class="qx-stage-line"><span class="qx-stage">Jev · 参与判断</span><button type="button" data-revert-zone="jev" disabled>撤销此段</button></div>
+        <label for="persona_inject_jev" data-series-text="jev 决策（入场问卷）">jev 决策（入场问卷）</label>
+        <textarea id="persona_inject_jev" rows="6" maxlength="20000" spellcheck="false" aria-label="jev 注入内容" data-series-aria-label="jev 注入内容"></textarea>
+        <p class="pi-count"><span id="count_jev">0</span> / 20000</p>
+      </div>
+    </section>
+  </div>
+    </main></div></div><script type="module" src="./app.js"></script></body></html>

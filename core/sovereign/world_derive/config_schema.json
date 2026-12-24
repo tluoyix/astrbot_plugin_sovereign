@@ -1,0 +1,536 @@
+{
+  "version": "2.0",
+  "groups": [
+    {
+      "id": "clock_schedule",
+      "title": "角色时钟与作息",
+      "description": "统一角色时钟（清醒 / 忙碌 / 空闲 / 休眠）、时区、静默作息及后台叙事调度。",
+      "icon": "clock",
+      "items": [
+        {
+          "key": "enabled",
+          "type": "bool",
+          "default": true,
+          "label": "启用角色世界核心",
+          "hint": "关闭后暂停角色时钟推进与世界书注入。",
+          "tier": "basic"
+        },
+        {
+          "key": "timezone",
+          "type": "string",
+          "default": "Asia/Shanghai",
+          "label": "默认时区（IANA）",
+          "hint": "用于作息判定、静默时段与天气日出日落，例如 Asia/Shanghai、Asia/Tokyo。",
+          "tier": "basic"
+        },
+        {
+          "key": "quiet_hours",
+          "type": "string",
+          "default": "00:00-08:00",
+          "label": "夜间睡眠与免打扰时段",
+          "hint": "格式 HH:MM-HH:MM，在此期间角色进入 sleep 状态并暂停主动精读与外联。",
+          "tier": "basic"
+        },
+        {
+          "key": "idle_threshold_seconds",
+          "type": "int",
+          "default": 900,
+          "min": 60,
+          "max": 7200,
+          "step": 60,
+          "label": "进入空闲状态的无互动阈值（秒）",
+          "hint": "距上次聊天超过此时长且未处于忙碌/睡眠时，切换为 idle 空闲可阅读状态。",
+          "tier": "basic"
+        },
+        {
+          "key": "persona_id",
+          "type": "string",
+          "default": "",
+          "label": "默认持续生活角色 ID",
+          "hint": "留空时自动跟随当前活跃角色卡或核心默认人格。",
+          "tier": "basic"
+        },
+        {
+          "key": "narrative_provider_id",
+          "type": "string",
+          "default": "",
+          "label": "后台叙事专用模型 Provider ID",
+          "hint": "留空时继承核心 LLMGateway 默认聊天模型。",
+          "tier": "advanced"
+        },
+        {
+          "key": "narrative_timeout_seconds",
+          "type": "int",
+          "default": 90,
+          "min": 5,
+          "max": 180,
+          "step": 5,
+          "label": "后台叙事单次调用超时（秒）",
+          "hint": "后台叙事与行动推演的单次超时保护上限。",
+          "tier": "advanced"
+        },
+        {
+          "key": "narrative_all_groups",
+          "type": "bool",
+          "default": false,
+          "label": "全部已接管群启用持续叙事",
+          "hint": "开启后无需逐个填写群白名单，对所有已接管群聊生效。",
+          "tier": "advanced"
+        },
+        {
+          "key": "narrative_sessions",
+          "type": "list",
+          "default": [],
+          "label": "持续叙事群会话白名单（UMO）",
+          "hint": "填写完整群聊 UMO，仅当未开启「全部群启用」时生效。",
+          "tier": "advanced"
+        },
+        {
+          "key": "narrative_private_chat_enabled",
+          "type": "bool",
+          "default": false,
+          "label": "私聊纳入持续叙事证据",
+          "hint": "开启后将匹配人格的私聊互动纳入主动关心与生活证据。",
+          "tier": "advanced"
+        },
+        {
+          "key": "narrative_retention_days",
+          "type": "int",
+          "default": 60,
+          "min": 7,
+          "max": 365,
+          "step": 1,
+          "label": "叙事与生活事件留存天数",
+          "hint": "超过留存天数的终态事件与旧日志会在空闲周期分批清理。",
+          "tier": "advanced"
+        },
+        {
+          "key": "debug_mode",
+          "type": "bool",
+          "default": false,
+          "label": "调试日志模式",
+          "hint": "输出更详尽的时钟切换、世界书匹配与见闻流水线调试日志。",
+          "tier": "advanced"
+        }
+      ]
+    },
+    {
+      "id": "worldbook_inject",
+      "title": "世界书注入策略",
+      "description": "控制角色卡与世界书的关键词触发、条目预算、字符上限及提示词注入样式。",
+      "icon": "book",
+      "items": [
+        {
+          "key": "worldbook_enabled",
+          "type": "bool",
+          "default": true,
+          "label": "启用世界书与角色卡注入",
+          "hint": "关闭后对话上下文不再注入世界书条目与角色卡设定。",
+          "tier": "basic"
+        },
+        {
+          "key": "inject_mode",
+          "type": "string",
+          "default": "extra",
+          "options": [
+            "extra",
+            "both",
+            "system"
+          ],
+          "labels": {
+            "extra": "extra（仅额外上下文，保护前缀缓存）",
+            "both": "both（角色卡入系统提示 + 世界书入额外上下文）",
+            "system": "system（全部并入系统提示）"
+          },
+          "label": "提示词注入位置",
+          "hint": "推荐使用 extra 以最大化 Prompt Prefix Cache 命中率。",
+          "tier": "basic"
+        },
+        {
+          "key": "worldbook_max_entries",
+          "type": "int",
+          "default": 12,
+          "min": 1,
+          "max": 60,
+          "step": 1,
+          "label": "单轮关键词条目上限（不含常驻）",
+          "hint": "关键词命中的条目按优先级截断；常驻条目独立计数。",
+          "tier": "basic"
+        },
+        {
+          "key": "max_constant_entries",
+          "type": "int",
+          "default": 20,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "label": "单轮常驻条目上限",
+          "hint": "限制常驻世界书条目单轮注入数量，0 表示不限。",
+          "tier": "basic"
+        },
+        {
+          "key": "worldbook_max_chars",
+          "type": "int",
+          "default": 6000,
+          "min": 500,
+          "max": 32000,
+          "step": 500,
+          "label": "单轮世界书总字符预算",
+          "hint": "防止大型世界书导致提示词膨胀，优先保留高优先级常驻与关键词条目。",
+          "tier": "basic"
+        },
+        {
+          "key": "scan_history_turns",
+          "type": "int",
+          "default": 4,
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "label": "关键词匹配历史扫描轮数",
+          "hint": "除当前触发消息外回溯扫描的对话轮数；0 表示仅扫描本轮。",
+          "tier": "advanced"
+        },
+        {
+          "key": "auto_scenario",
+          "type": "bool",
+          "default": true,
+          "label": "关键词自动投票识别场景",
+          "hint": "命中绑定场景的条目时自动投票切换当前会话场景并补入该场景常驻条目。",
+          "tier": "advanced"
+        },
+        {
+          "key": "dedupe_same_content",
+          "type": "bool",
+          "default": true,
+          "label": "合并正文相同的重复条目",
+          "hint": "正文与行为指引完全一致时仅保留优先级最高的一条。",
+          "tier": "advanced"
+        },
+        {
+          "key": "scan_roles",
+          "type": "string",
+          "default": "user,assistant,system",
+          "label": "历史扫描包含的角色",
+          "hint": "逗号分隔（user / assistant / system）；仅填 user 可避免模型自触发。",
+          "tier": "advanced"
+        },
+        {
+          "key": "scan_include_prompt",
+          "type": "bool",
+          "default": true,
+          "label": "将渲染后的提示文本纳入扫描",
+          "hint": "关闭后仅扫描原始对话消息文本。",
+          "tier": "advanced"
+        },
+        {
+          "key": "persona_skip_min_chars",
+          "type": "int",
+          "default": 80,
+          "min": 20,
+          "max": 500,
+          "step": 10,
+          "label": "判定人格已注入的最小字符长度",
+          "hint": "比对系统提示中是否已包含当前角色卡时的最小匹配长度。",
+          "tier": "advanced"
+        },
+        {
+          "key": "show_debug_in_status",
+          "type": "bool",
+          "default": true,
+          "label": "状态查询显示命中预览",
+          "hint": "开启后在世界书状态与预览接口展示命中理由与文本预览。",
+          "tier": "advanced"
+        },
+        {
+          "key": "admin_only_writes",
+          "type": "bool",
+          "default": true,
+          "label": "聊天写指令仅限管理员",
+          "hint": "限制通过聊天命令新建、修改或删除世界书与角色卡。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_header",
+          "type": "string",
+          "default": "【世界书 / World Info】",
+          "label": "注入块标题模板",
+          "hint": "世界书注入文本的首行标题。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_preamble",
+          "type": "string",
+          "default": "以下设定在本轮对话中生效。请根据场景与设定调整角色语气、行为与决策，不要生硬复述条目原文。",
+          "label": "注入块导语说明",
+          "hint": "紧跟标题的总体约束说明，留空则省略。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_scenario_header",
+          "type": "string",
+          "default": "当前场景：{scenario}",
+          "label": "当前场景行模板",
+          "hint": "支持 {scenario} 占位符，留空则省略。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_entry_title_format",
+          "type": "string",
+          "default": "### 条目 {index}: {title}",
+          "label": "条目小标题模板",
+          "hint": "支持 {index}、{title}、{book}、{uid} 占位符。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_scenario_line_format",
+          "type": "string",
+          "default": "- 适用场景: {scenarios}",
+          "label": "条目适用场景行模板",
+          "hint": "支持 {scenarios} 占位符，留空则省略。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_behavior_line_format",
+          "type": "string",
+          "default": "- 行为变化: {behavior}",
+          "label": "条目行为指引行模板",
+          "hint": "支持 {behavior} 占位符，留空则省略。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_entry_separator",
+          "type": "string",
+          "default": "",
+          "label": "条目分隔文本",
+          "hint": "留空默认以空行分隔各条目。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_footer_with_scenario",
+          "type": "string",
+          "default": "角色行为要求：在「{scenario}」场景下，优先遵循该场景绑定条目中的行为变化指引，保持人设一致。",
+          "label": "有场景时的收尾要求",
+          "hint": "支持 {scenario} 占位符，留空则省略。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_footer_without_scenario",
+          "type": "string",
+          "default": "角色行为要求：结合命中的世界书条目调整细节表现；未命中的设定不要强行展开。",
+          "label": "无场景时的收尾要求",
+          "hint": "留空则省略。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_card_label",
+          "type": "string",
+          "default": "【角色卡：{name}】",
+          "label": "角色卡标签模板",
+          "hint": "支持 {name} 占位符。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_card_label_group",
+          "type": "string",
+          "default": "【角色卡：{name}（群聊）】",
+          "label": "群聊角色卡标签模板",
+          "hint": "群聊会话注入角色卡时使用，支持 {name}。",
+          "tier": "advanced"
+        },
+        {
+          "key": "inject_persona_override_notice",
+          "type": "string",
+          "default": "【人设覆盖】上文若有「{name}」的其它设定，以本角色卡为准。",
+          "label": "人设覆盖提示文案",
+          "hint": "支持 {name} 占位符，留空则省略。",
+          "tier": "advanced"
+        }
+      ]
+    },
+    {
+      "id": "narrative_outreach",
+      "title": "叙事外联与创作",
+      "description": "控制情境关心、主动聊天候选、背景居民推演预算与持续创作项目默认参数。",
+      "icon": "sparkles",
+      "items": [
+        {
+          "key": "social_chat_enabled",
+          "type": "bool",
+          "default": true,
+          "label": "启用主动聊天候选",
+          "hint": "根据近期生活动态与共同话题提出低频外联意图，受静默时段与核心冷却约束。",
+          "tier": "basic"
+        },
+        {
+          "key": "contextual_care_enabled",
+          "type": "bool",
+          "default": true,
+          "label": "启用情境主动关心",
+          "hint": "针对群友提及的出行、不适或约定报平安生成定向关心意图。",
+          "tier": "basic"
+        },
+        {
+          "key": "social_chat_sessions",
+          "type": "list",
+          "default": [],
+          "label": "主动聊天会话白名单（UMO）",
+          "hint": "留空允许全部已接管会话；填写后仅匹配完整 UMO。",
+          "tier": "advanced"
+        },
+        {
+          "key": "contextual_care_sessions",
+          "type": "list",
+          "default": [],
+          "label": "情境关心会话白名单（UMO）",
+          "hint": "留空允许全部已接管会话；填写后仅匹配完整 UMO。",
+          "tier": "advanced"
+        },
+        {
+          "key": "narrative_global_hourly_budget",
+          "type": "int",
+          "default": 24,
+          "min": 1,
+          "max": 240,
+          "step": 1,
+          "label": "后台叙事每小时全局调用上限",
+          "hint": "限制单角色全部后台叙事、外联与行动推演的每小时最高调用次数。",
+          "tier": "advanced"
+        },
+        {
+          "key": "narrative_outreach_hourly_budget",
+          "type": "int",
+          "default": 6,
+          "min": 1,
+          "max": 60,
+          "step": 1,
+          "label": "每小时单会话外联评估上限",
+          "hint": "限制单个会话每小时产生主动关心/主动聊天评估的上限。",
+          "tier": "advanced"
+        },
+        {
+          "key": "creative_max_active_projects",
+          "type": "int",
+          "default": 4,
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "label": "同时进行创作项目上限",
+          "hint": "单个角色最多同时保持 active 状态的创作项目数量。",
+          "tier": "advanced"
+        },
+        {
+          "key": "creative_default_target_parts",
+          "type": "int",
+          "default": 3,
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "label": "新建创作项目默认段落数",
+          "hint": "初稿计划分段数默认值（1–8）。",
+          "tier": "advanced"
+        },
+        {
+          "key": "default_card_name",
+          "type": "string",
+          "default": "默认角色",
+          "label": "默认角色卡名称提示",
+          "hint": "快捷应用或示例导入时的缺省角色卡名称。",
+          "tier": "advanced"
+        },
+        {
+          "key": "seed_worldbook_name",
+          "type": "string",
+          "default": "魔法少女的魔女审判 世界书",
+          "label": "示例世界书默认名称",
+          "hint": "管理员手动导入示例时使用的世界书名称。",
+          "tier": "advanced"
+        }
+      ]
+    },
+    {
+      "id": "map_weather",
+      "title": "地图与天气",
+      "description": "轻量地点/现实地图与模拟/实时天气（无 azgaar 渲染、无小屋）。",
+      "icon": "globe",
+      "items": [
+        {
+          "key": "weather_mode",
+          "type": "string",
+          "default": "simulated",
+          "options": [
+            "simulated",
+            "open_meteo"
+          ],
+          "labels": {
+            "simulated": "simulated（本地确定性气候模拟，零外网延迟）",
+            "open_meteo": "open_meteo（Open-Meteo 实时天气，后台刷新）"
+          },
+          "label": "天气数据来源模式",
+          "hint": "对话热路径始终读缓存/模拟值，不会阻塞回复。",
+          "tier": "basic"
+        },
+        {
+          "key": "weather_climate",
+          "type": "string",
+          "default": "temperate",
+          "options": [
+            "temperate",
+            "warm",
+            "cold",
+            "dry"
+          ],
+          "labels": {
+            "temperate": "温带四季（temperate）",
+            "warm": "温暖湿润（warm）",
+            "cold": "寒冷多雪（cold）",
+            "dry": "干燥少雨（dry）"
+          },
+          "label": "模拟天气默认气候带",
+          "hint": "影响本地气候模拟的温度曲线与降水概率。",
+          "tier": "basic"
+        },
+        {
+          "key": "weather_cache_ttl_seconds",
+          "type": "int",
+          "default": 1800,
+          "min": 300,
+          "max": 21600,
+          "step": 300,
+          "label": "天气快照缓存时长（秒）",
+          "hint": "超过此时间后模拟天气自动重算，实时天气后台刷新。",
+          "tier": "advanced"
+        },
+        {
+          "key": "default_visitor_policy",
+          "type": "string",
+          "default": "auto",
+          "options": [
+            "auto",
+            "pixel_avatar",
+            "critter",
+            "mailbox_only",
+            "off"
+          ],
+          "labels": {
+            "auto": "自动适配（auto）",
+            "pixel_avatar": "像素访客小人（pixel_avatar）",
+            "critter": "信鸽松鼠小动物（critter）",
+            "mailbox_only": "仅允许信箱投递（mailbox_only）",
+            "off": "关闭访客与信箱（off）"
+          },
+          "label": "默认访客与信箱策略",
+          "hint": "封闭世界观自动采用小动物化身，开放世界采用像素访客。",
+          "tier": "advanced"
+        },
+        {
+          "key": "web_panel_allow_write",
+          "type": "bool",
+          "default": true,
+          "label": "允许控制台面板写入修改",
+          "hint": "关闭后角色世界面板进入只读浏览模式。",
+          "tier": "advanced"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<script src="../shared/series-workspace.js" data-plugin="astrbot_plugin_sovereign" data-view="app"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark"><title data-series-text="统御核心 · 见闻">统御核心 · 见闻</title>
+  <style>html{background:#f3f4ef;color-scheme:light}html[data-ui-theme="night"]{background:#0c1412;color-scheme:dark}</style>
+  <script>(()=>{let s;try{s=localStorage.getItem('chat_dynamics_ui')}catch{}const q=new URLSearchParams(location.search).get('ui');document.documentElement.dataset.uiTheme=['day','night'].includes(q)?q:s==='night'?'night':'day'})();</script>
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./base.css"><link rel="stylesheet" href="./shell.css">
+  <link rel="stylesheet" href="./plugin_nav.css"><link rel="stylesheet" href="./theme.css"><link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="../shared/series-ui.css?v=1.20.5"><script type="module" src="../shared/series-panels.js?v=1.20.5"></script><link rel="stylesheet" href="../shared/business.css" />
+    <script type="module" src="../shared/business.js"></script>
+  </head><body data-qx-workspace="horizons"><div class="app plugin-shell series-workspace"><div class="plugin-layout">
+  <header class="plugin-side series-nav qx-topbar">
+          <nav id="pluginSideNav" class="plugin-side-nav series-tabs" aria-label="插件页面导航" data-series-aria-label="插件页面导航"></nav>
+          <div id="dynamics-series-panel" role="group" aria-label="搜索与语言"></div>
+        </header>
+  <main class="plugin-main" id="workspace" tabindex="-1">
+    <header class="topbar series-heading"><div><p class="eyebrow" data-series-text="统御核心 · 阅读与生活">统御核心 · 阅读与生活</p><h1 data-series-text="见闻">见闻</h1><p class="lede" data-series-text="管理信息源、书架和阅读手记。待讨论的问题和兴趣通过审查后才能进入聊天。">管理信息源、书架和阅读手记。待讨论的问题和兴趣通过审查后才能进入聊天。</p></div><button type="button" id="refresh" data-series-text="立即刷新">立即刷新</button></header>
+    <p id="status" role="status" aria-live="polite" data-series-text="正在连接…">正在连接…</p>
+    <div class="hz-inline"><label for="identitySelect" data-series-text="角色">角色</label><select id="identitySelect" aria-label="选择角色" data-series-aria-label="选择角色"></select><span id="healthNote" class="ops-note" role="status"></span></div>
+    <section class="metrics" aria-label="运行摘要" data-series-aria-label="运行摘要">
+      <div><span data-series-text="信息源（启用/总数）">信息源（启用/总数）</span><strong id="mSources">—</strong></div>
+      <div><span data-series-text="待读候选">待读候选</span><strong id="mCandidates">—</strong></div>
+      <div><span data-series-text="阅读手记">阅读手记</span><strong id="mLogs">—</strong></div>
+      <div><span data-series-text="在读书目">在读书目</span><strong id="mBooks">—</strong></div>
+      <div><span data-series-text="活跃兴趣 / 待讨论">活跃兴趣 / 待讨论</span><strong id="mInterests">—</strong></div>
+      <div><span data-series-text="待审 / 今日配额">待审 / 今日配额</span><strong id="mReviews">—</strong></div>
+    </section>
+    <div class="qx-layout">
+      <div class="qx-stack">
+      <section class="wire-card" aria-labelledby="hzSourcesTitle">
+      <h2 id="hzSourcesTitle" data-series-text="信息源">信息源</h2>
+      <p class="section-copy" data-series-text="订阅源按角色隔离。添加 feed 订阅后由后台定时拉取，也可立即拉取一次。">订阅源按角色隔离。添加 feed 订阅后由后台定时拉取，也可立即拉取一次。</p>
+      <form id="sourceForm" class="hz-feed-form">
+        <select id="sourceKind" aria-label="信息源类型" data-series-aria-label="信息源类型">
+          <option value="feed">feed 订阅</option>
+          <option value="bilibili">B站</option>
+          <option value="ebook">电子书</option>
+          <option value="manual">手动剪报</option>
+        </select>
+        <input id="sourceName" type="text" maxlength="120" placeholder="源名称（可留空）" aria-label="源名称" data-series-aria-label="源名称">
+        <span id="feedFields" class="hz-field-group">
+          <input id="feedUrl" type="url" placeholder="https://example.com/feed.xml" aria-label="订阅源 URL" data-series-aria-label="订阅源 URL">
+          <input id="feedLimit" type="number" min="1" max="50" value="15" aria-label="每次拉取条数" data-series-aria-label="每次拉取条数">
+        </span>
+        <span id="biliFields" class="hz-field-group" hidden>
+          <select id="biliMode" aria-label="B站模式" data-series-aria-label="B站模式">
+            <option value="popular">热门榜单</option>
+            <option value="up">UP 主</option>
+            <option value="recommend">推荐</option>
+          </select>
+          <input id="biliUid" type="text" inputmode="numeric" placeholder="UP 主 UID（up 模式必填）" aria-label="UP 主 UID" data-series-aria-label="UP 主 UID" hidden>
+          <select id="biliPopularKind" aria-label="榜单类型" data-series-aria-label="榜单类型">
+            <option value="hot">热门</option>
+            <option value="weekly">每周</option>
+            <option value="rank">排行</option>
+          </select>
+          <input id="biliLimit" type="number" min="1" max="30" value="10" aria-label="拉取条数" data-series-aria-label="拉取条数">
+          <input id="biliCookie" type="password" placeholder="Cookie（可留空，用共享 cookie）" aria-label="B站 Cookie" data-series-aria-label="B站 Cookie" autocomplete="off">
+          <input id="biliSessdata" type="password" placeholder="SESSDATA（可留空）" aria-label="SESSDATA" data-series-aria-label="SESSDATA" autocomplete="off">
+        </span>
+        <span id="ebookFields" class="hz-field-group" hidden>
+          <input id="ebookUrl" type="url" placeholder="电子书页面 URL" aria-label="电子书 URL" data-series-aria-label="电子书 URL">
+          <input id="ebookTitle" type="text" placeholder="书名（可留空）" aria-label="书名" data-series-aria-label="书名">
+        </span>
+        <button type="submit" id="btnAddSource" data-series-text="添加信息源">添加信息源</button>
+      </form>
+      <p id="feedStatus" class="ops-note" role="status" aria-live="polite"></p>
+      <ul id="sourceList" class="records"></ul>
+      <div class="actions"><button type="button" id="btnPollAll" data-series-text="立即拉取全部到期源">立即拉取全部到期源</button></div>
+      <p id="sourceStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="hzBiliTitle">
+      <h2 id="hzBiliTitle" data-series-text="B 站共享凭据">B 站共享凭据</h2>
+      <p class="section-copy" data-series-text="B站源共用的只读 Cookie（SESSDATA/buvid3/DedeUserID，自动剥离写字段）。留空保留已存凭据，填写新值可替换。勾选清除并保存后，各源使用自己的凭据。">B站源共用的只读 Cookie（SESSDATA/buvid3/DedeUserID，自动剥离写字段）。留空保留已存凭据，填写新值可替换。勾选清除并保存后，各源使用自己的凭据。</p>
+      <p id="biliSharedStatus" class="ops-note" role="status"></p>
+      <p id="biliDraftNote" class="ops-note" role="status" hidden>有未保存的 B 站设置。凭据留空会保留原值，勾选清除后保存才会删除。</p>
+      <form id="biliConfigForm" class="hz-feed-form">
+        <input id="biliSharedCookie" type="password" placeholder="粘贴共享 Cookie（留空保持原值）" aria-label="共享 Cookie" data-series-aria-label="共享 Cookie" autocomplete="off">
+        <label><input id="biliClearCookie" type="checkbox" autocomplete="off"> 清除已存共享 Cookie</label>
+        <label class="hz-jitter">抖动上限（秒）<input id="biliJitter" required type="number" min="0" max="5" step="0.1" value="1.5" aria-label="拉取抖动上限(秒)" data-series-aria-label="拉取抖动上限(秒)"></label>
+        <button type="submit" id="btnSaveBiliConfig" data-series-text="保存 B站配置">保存 B站配置</button>
+      </form>
+      <p id="biliConfigStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="hzBooksTitle">
+      <h2 id="hzBooksTitle" data-series-text="书架">书架</h2>
+      <ul id="bookList" class="records"></ul>
+    </section>
+    <section class="wire-card" aria-labelledby="hzQuestionsTitle">
+      <h2 id="hzQuestionsTitle" data-series-text="待讨论问题">待讨论问题</h2>
+      <p class="section-copy" data-series-text="审查通过后生成的待聊话题，过期自动归档；也可手动归档。">审查通过后生成的待聊话题，过期自动归档；也可手动归档。</p>
+      <ul id="questionList" class="records"></ul>
+    </section>
+    <section class="wire-card" aria-labelledby="hzInterestsTitle">
+      <h2 id="hzInterestsTitle" data-series-text="兴趣池">兴趣池</h2>
+      <ul id="interestList" class="records"></ul>
+    </section>
+    <section class="wire-card" aria-labelledby="hzLogsTitle">
+      <h2 id="hzLogsTitle" data-series-text="阅读手记">阅读手记</h2>
+      <ul id="logList" class="records"></ul>
+      <div class="hz-pager"><button type="button" id="logPrev" data-series-text="上一页">上一页</button><span id="logPageInfo" class="ops-note"></span><button type="button" id="logNext" data-series-text="下一页">下一页</button></div>
+      <p id="logStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="hzReviewsTitle">
+      <h2 id="hzReviewsTitle" data-series-text="审查队列">审查队列</h2>
+      <p class="section-copy" data-series-text="精读产出的摘要、感想与话题需批准后才会生效；拒绝即丢弃。已通过的提案可撤回，待审 / 保留的可重试审查。">精读产出的摘要、感想与话题需批准后才会生效；拒绝即丢弃。已通过的提案可撤回，待审 / 保留的可重试审查。</p>
+      <div class="hz-inline">
+        <label for="reviewStateFilter" data-series-text="状态筛选">状态筛选</label>
+        <select id="reviewStateFilter" aria-label="筛选提案状态" data-series-aria-label="筛选提案状态">
+          <option value="pending" selected data-series-text="待审 / 保留">待审 / 保留</option>
+          <option value="approved" data-series-text="已通过">已通过</option>
+          <option value="rejected" data-series-text="已拒绝">已拒绝</option>
+          <option value="revoked" data-series-text="已撤回">已撤回</option>
+          <option value="" data-series-text="全部">全部</option>
+        </select>
+        <span id="reviewHeldNote" class="ops-note" role="status"></span>
+      </div>
+      <ul id="reviewList" class="records"></ul>
+      <div class="hz-pager"><button type="button" id="reviewPrev" data-series-text="上一页">上一页</button><span id="reviewPageInfo" class="ops-note"></span><button type="button" id="reviewNext" data-series-text="下一页">下一页</button></div>
+      <p id="reviewStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="hzCorrectionsTitle">
+      <h2 id="hzCorrectionsTitle" data-series-text="待纠正">待纠正</h2>
+      <p class="section-copy" data-series-text="群友对阅读手记提出的纠错；驳回纠错保留原手记，撤销则撤回原手记及其影响。">群友对阅读手记提出的纠错；驳回纠错保留原手记，撤销则撤回原手记及其影响。</p>
+      <p id="correctionCount" class="ops-note" role="status"></p>
+      <ul id="correctionList" class="records"></ul>
+      <p id="correctionStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="hzCandidatesTitle">
+      <h2 id="hzCandidatesTitle" data-series-text="候选剪报">候选剪报</h2>
+      <p class="section-copy" data-series-text="待读候选可置顶或归档；精读后产出进入审查队列。">待读候选可置顶或归档；精读后产出进入审查队列。</p>
+      <ul id="candidateList" class="records"></ul>
+      <p id="candidateStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="hzRuntimeTitle">
+      <h2 id="hzRuntimeTitle" data-series-text="运行状态与预设">运行状态与预设</h2>
+      <p id="worldLinkSummary" class="ops-note" role="status" data-series-text="正在读取世界联动状态…">正在读取世界联动状态…</p>
+      <pre id="runtimeConfigDetail"></pre>
+      <ul id="hzPresetList" class="records"></ul>
+      <p id="runtimeStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    <section class="wire-card" aria-labelledby="hzOutreachTitle">
+      <h2 id="hzOutreachTitle" data-series-text="外联诊断">外联诊断</h2>
+      <p class="section-copy" data-series-text="主动分享意图、共议话题与免打扰成员；取消意图或恢复分享即时生效。">主动分享意图、共议话题与免打扰成员；取消意图或恢复分享即时生效。</p>
+      <h3 data-series-text="分享意图">分享意图</h3>
+      <ul id="intentList" class="records"></ul>
+      <h3 data-series-text="共议话题">共议话题</h3>
+      <ul id="coTopicList" class="records"></ul>
+      <h3 data-series-text="免打扰成员">免打扰成员</h3>
+      <ul id="optOutList" class="records"></ul>
+      <p id="outreachStatus" class="ops-note" role="status" aria-live="polite"></p>
+    </section>
+    </div>
+    </div>
+  </main></div></div><script type="module" src="./app.js"></script></body></html>

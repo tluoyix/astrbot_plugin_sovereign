@@ -1,0 +1,8 @@
+{
+  "title": {
+    "i18n_key": "pages.world.title"
+  },
+  "description": {
+    "i18n_key": "pages.world.desc"
+  }
+}

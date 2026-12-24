@@ -1,0 +1,16 @@
+# Local AstrBot state and generated test runtime
+/data/
+/integration/data/
+/plugin_data/
+/logs/
+.env
+.env.*
+*_config.json
+*.sqlite*
+*.db
+*.db-*
+*.log
+*.pyc
+__pycache__/
+.pytest_cache/
+.venv/
