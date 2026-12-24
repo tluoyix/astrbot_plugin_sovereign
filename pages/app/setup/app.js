@@ -108,7 +108,7 @@ const KEY_LABELS = {
   discussion_judgment_mode: "话题归属判断方式",
   discussion_reranker_provider: "话题重排序模型",
   discussion_llm_provider: "话题归属 LLM",
-  shadow_mode: "观察模式（只看不发）",
+  shadow_mode: "全局观察（暂停普通对话）",
   presence_knob: "分寸旋钮",
   reply_probability_threshold: "普通群聊开口门槛",
   debounce_base_cooldown: "基础防抖秒数",
@@ -125,8 +125,8 @@ const STYLE_PRESETS = [
   {
     id: "observe",
     label: "先观察试跑",
-    badge: "只看不发",
-    desc: "开启观察模式，只记录判断结果、不发送实际回复；适合首次接管群聊先确认效果。",
+    badge: "首次推荐",
+    desc: "全局观察生效后，所有接入会话暂停普通对话回复。判断仍可能调用模型，命令仍可能返回结果。",
     chips: ["观察模式开", "分寸：懂事", "门槛 70%", "冷却 15 分"],
     values: {
       shadow_mode: true,
@@ -142,10 +142,9 @@ const STYLE_PRESETS = [
     id: "quiet",
     label: "安静克制",
     badge: "少插话",
-    desc: "平时多旁听、少打扰，点名或高把握时再接话，冷却间隔更长。",
-    chips: ["全局观察关", "分寸：隐身", "门槛 80%", "冷却 20 分"],
+    desc: "提高开口门槛，延长冷却间隔，适合希望少插话的群。",
+    chips: ["分寸：隐身", "门槛 80%", "冷却 20 分"],
     values: {
-      shadow_mode: false,
       presence_knob: "ghost",
       reply_probability_threshold: 80,
       debounce_base_cooldown: 0.25,
@@ -157,11 +156,10 @@ const STYLE_PRESETS = [
   {
     id: "sensible",
     label: "懂事自然",
-    badge: "推荐",
-    desc: "读懂场合再接话，兼顾自然互动与社交分寸，与插件默认调校保持一致。",
-    chips: ["全局观察关", "分寸：懂事", "门槛 70%", "冷却 15 分"],
+    badge: "默认节奏",
+    desc: "沿用默认开口门槛和冷却时间，适合日常群聊。",
+    chips: ["分寸：懂事", "门槛 70%", "冷却 15 分"],
     values: {
-      shadow_mode: false,
       presence_knob: "sensible",
       reply_probability_threshold: 70,
       debounce_base_cooldown: 0.25,
@@ -173,11 +171,10 @@ const STYLE_PRESETS = [
   {
     id: "lively",
     label: "活跃爱聊",
-    badge: "更主动",
-    desc: "更积极参与群内闲聊与接梗，防抖聚合更灵敏，冷却时间更短。",
-    chips: ["全局观察关", "分寸：活跃", "门槛 55%", "冷却 10 分"],
+    badge: "低门槛",
+    desc: "降低开口门槛，缩短冷却时间，适合聊天频繁的群。",
+    chips: ["分寸：活跃", "门槛 55%", "冷却 10 分"],
     values: {
-      shadow_mode: false,
       presence_knob: "lively",
       reply_probability_threshold: 55,
       debounce_base_cooldown: 0.15,
@@ -284,6 +281,7 @@ const els = {
   probeResults: document.getElementById("probeResults"),
   // Step 3
   styleCards: document.getElementById("styleCards"),
+  styleReplyHint: document.getElementById("styleReplyHint"),
   togglePrivateChat: document.getElementById("togglePrivateChat"),
   toggleDailyRhythm: document.getElementById("toggleDailyRhythm"),
   toggleMediaUnderstand: document.getElementById("toggleMediaUnderstand"),
@@ -386,10 +384,16 @@ function readDraftValue(panel, key) {
     ?? panel.schema?.[key]?.default ?? FALLBACK_DEFAULTS[key]);
 }
 
+// Only the observation preset can change global observation, and only to turn it on.
+function styleValues(preset) {
+  return { shadow_mode: state.initialDraft.shadow_mode, ...preset.values };
+}
+
 function detectStylePreset(values) {
   for (const preset of STYLE_PRESETS) {
+    const params = styleValues(preset);
     const allMatch = STYLE_KEYS.every((key) =>
-      valuesEqual(key, values[key], preset.values[key])
+      valuesEqual(key, values[key], params[key])
     );
     if (allMatch) return preset.id;
   }
@@ -948,11 +952,12 @@ function renderStages() {
   document.getElementById("legacyModels").hidden = active;
   document.getElementById("stageModels").hidden = !active;
   els.probeIncludeDiscussion.closest("label").classList.toggle("hidden", active);
+  els.btnProbeModels.closest(".probe-box").hidden = active && !stages.length;
   els.btnProbeModels.disabled = state.probing || (active && !stages.length);
   if (!active) return;
   document.getElementById("stageHint").textContent = (state.control.summary || "统御运行状态") + (stages.length
     ? "。统御阶段使用普通聊天模型。空值跟随会话，检测只验证宿主默认连通性。正文由宿主生成。保存后请核对待重载提示。"
-    : "。当前没有可检测的统御阶段，旧人格模型不参与本链。");
+    : "。当前没有可检测的统御阶段。请确认 AstrBot 的测试群已有可用的聊天模型，然后点「下一步」。");
   const fields = document.getElementById("stageFields");
   const probe = document.getElementById("stageProbe");
   const previous = probe.value;
@@ -1248,18 +1253,9 @@ async function runConnectivityProbe() {
 
 function selectStyleCard(styleId) {
   state.selectedStyle = styleId;
-  if (styleId === "keep_custom") {
-    for (const key of STYLE_KEYS) {
-      state.draft[key] = state.initialDraft[key];
-    }
-  } else {
-    const preset = STYLE_PRESETS.find((p) => p.id === styleId);
-    if (preset) {
-      for (const key of STYLE_KEYS) {
-        state.draft[key] = preset.values[key];
-      }
-    }
-  }
+  const preset = STYLE_PRESETS.find((p) => p.id === styleId);
+  const values = preset ? styleValues(preset) : state.initialDraft;
+  for (const key of STYLE_KEYS) state.draft[key] = values[key];
   renderStyleCards();
   updateStepperSummary();
   if (state.step === 4) renderReview();
@@ -1269,7 +1265,7 @@ function renderStyleCards() {
   els.styleCards.replaceChildren();
   const cards = [];
   if (state.showKeepCustom) {
-    const curShadow = state.initialDraft.shadow_mode ? "观察模式开" : "全局观察关";
+    const curShadow = state.initialDraft.shadow_mode ? "全局观察开" : "全局观察关";
     const curPresence =
       { ghost: "隐身", sensible: "懂事", lively: "活跃" }[state.initialDraft.presence_knob] ||
       String(state.initialDraft.presence_knob);
@@ -1288,7 +1284,7 @@ function renderStyleCards() {
     });
   }
   for (const preset of STYLE_PRESETS) {
-    cards.push(preset);
+    cards.push({ ...preset, values: styleValues(preset) });
   }
 
   for (const card of cards) {
@@ -1304,7 +1300,7 @@ function renderStyleCards() {
     const title = document.createElement("strong");
     title.textContent = card.label;
     const badge = document.createElement("span");
-    badge.className = `pill-tag${card.id === "sensible" ? "" : " pill-muted"}`;
+    badge.className = `pill-tag${card.id === "observe" ? "" : " pill-muted"}`;
     badge.textContent = card.badge;
     head.append(title, badge);
 
@@ -1350,6 +1346,42 @@ function syncStep3InputsFromDraft() {
 }
 
 /* ---------- Step 4: Review, Validation, Partial Save & Companions ---------- */
+
+function replyHint() {
+  const d = state.draft;
+  const { effective } = state.configState;
+  const control = state.control;
+  const mode = control?.mode ?? effective.sovereign_mode;
+  const dry = control?.dry_run ?? effective.sovereign_dry_run;
+  const pending = applicationStatus(state.configState).pending;
+  if (["shadow_mode", "enable", "takeover_all", "takeover_groups", "exclude_groups", "private_chat_enabled"]
+      .some(key => pending.has(key))) {
+    return "保存值与运行状态不一致，请在完整配置页核对「待生效」。确认前仍可能实际回复。";
+  }
+  if (!d.enable) return "插件总开关已关闭，请先核对第 1 步。";
+  if (!d.takeover_all && !selectedGroups(d).length && !d.private_chat_enabled) {
+    return "尚未选择有效会话。请在第 1 步选一个未排除的测试群。";
+  }
+  if (d.shadow_mode) {
+    return "全局观察生效后，所有接入会话暂停普通对话回复。判断仍可能调用模型。";
+  }
+  if (control?.global_shadow === true) {
+    return "当前仍在全局观察，请在完整配置页核对运行状态。";
+  }
+  const observe = "只想观察时，请选「先观察试跑」。";
+  if (mode === "shadow") {
+    const scope = dry === true ? "统御只观察，彩排期间不会通过统御发送回复。" : "统御只观察，不发送回复。";
+    return scope + (effective.sovereign_chain_merge === true
+      ? "已开启合并观察，基础流程也保持静默。"
+      : "基础流程仍可能实际回复。" + observe);
+  }
+  if (mode === "off") return "统御已关闭，基础流程仍可能实际回复。" + observe;
+  if (mode === "takeover" && dry === true) return "当前为接管模式，统御只彩排，不会实际发送回复。";
+  if (mode === "takeover" && control?.takeover === true && dry === false && !control.blockers?.length) {
+    return "统御已接管且彩排关闭，可能实际回复。仍受群范围、群级观察和逐轮判断限制。" + observe;
+  }
+  return "实际发送状态尚未确认。请在完整配置页核对「当前运行路径」，不要仅凭风格判断是否会回复。";
+}
 
 function evaluatePathWarnings() {
   const warnings = [];
@@ -1407,12 +1439,13 @@ function evaluatePathWarnings() {
         action: "返回第 2 步选择"});
     }
   }
-  if (d.shadow_mode) {
+  if (d.enable && hasAnyScope) {
     warnings.push({
       blocking: false,
       step: 3,
-      text: "当前处于「先观察试跑」观察模式（shadow_mode = true），只记录判断结果，不会实际发送回复。",
-      action: "前往第 3 步调整",
+      text: (d.takeover_all ? "将接入所有未排除的群，包括以后加入的群。" : "")
+        + (d.private_chat_enabled ? "接管范围包含私聊。" : "") + replyHint(),
+      action: "返回第 3 步查看风格",
     });
   }
   return warnings;
@@ -1424,6 +1457,7 @@ function renderReview() {
   const excluded = parseList(d.exclude_groups);
   const hasScope = Boolean(d.takeover_all) || groups.length > 0 || Boolean(d.private_chat_enabled);
 
+  document.getElementById("conversationGuide").hidden = !d.enable || !hasScope;
   const scopeHeadline = !d.enable
     ? "插件已停用"
     : d.takeover_all
@@ -1450,7 +1484,6 @@ function renderReview() {
   }
   const limits = parseList(state.configState.stored?.sovereign_group_allow ?? state.configState.effective?.sovereign_group_allow);
   if (limits.length) scopeDescParts.push(`统御另限 ${limits.length} 项，仍需与基础范围取交集`);
-  if (state.control?.dry_run === true) scopeDescParts.push("统御为彩排状态");
   const scopeDesc = scopeDescParts.join(" · ");
 
   const isLlm = d.participation_backend === "llm";
@@ -1492,7 +1525,7 @@ function renderReview() {
       cls: !hasScope || !d.enable ? "is-warn" : "",
     },
     {
-      label: "02 参与决策",
+      label: usesStages() ? "02 当前运行状态" : "02 参与决策",
       headline: usesStages() ? state.control.summary || "统御运行状态" : decisionHeadline,
       desc: usesStages() ? stageList().map(s => STAGE_LABELS[s] + " · " + (d[stageKey(s)] || "会话默认")).join(" / ") : decisionDesc,
       cls: (usesStages() ? invalidStages().length : !decisionOk) ? "is-error" : "",
@@ -1553,8 +1586,7 @@ function renderReview() {
   if (!diff.length) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent =
-      "目前没有待保存的参数改动。你可以直接点击“保存配置”确认完成引导，或返回前几步调整。";
+    empty.textContent = "目前没有待保存的参数改动。";
     els.reviewDiffList.append(empty);
   } else {
     for (const item of diff) {
@@ -1835,7 +1867,7 @@ function updateStepperSummary() {
 
   const isLlm = d.participation_backend === "llm";
   const modelReady = usesStages() ? !invalidStages().length : isLlm || Boolean(String(d.decision_provider || "").trim());
-  els.stepMetas[1].textContent = usesStages() ? (stageList().join(" / ") || "无可用阶段") : isLlm
+  els.stepMetas[1].textContent = usesStages() ? (stageList().join(" / ") || "可跳过检测") : isLlm
     ? "普通 LLM"
     : d.decision_provider
       ? `Jev · ${d.decision_provider}`
@@ -1848,10 +1880,15 @@ function updateStepperSummary() {
       ? "保持自定义"
       : STYLE_PRESETS.find((p) => p.id === state.selectedStyle)?.label || "懂事自然";
   els.stepMetas[2].textContent = styleLabel;
+  els.styleReplyHint.textContent = replyHint();
   els.stepBtns[2].classList.add("is-ready");
 
   const diffCount = computeDiff().length;
   els.stepMetas[3].textContent = `${diffCount} 项待保存`;
+  if (diffCount && !els.saveSuccessBanner.classList.contains("hidden")) {
+    els.saveSuccessBanner.classList.add("hidden");
+    setStatus(els.saveNote, "");
+  }
 }
 
 async function persistSetupDismissed() {
@@ -1935,6 +1972,7 @@ async function saveSetupConfig() {
     await persistSetupDismissed();
     const receipt = applicationSummary(result, diff.length ? `已保存 ${diff.length} 项配置` : "已确认当前配置");
     setText(els.saveSuccessBanner.querySelector("strong"), receipt);
+    setText(document.getElementById("savedReplyHint"), replyHint());
     els.saveSuccessBanner.classList.remove("hidden");
 
     if (chosenTemplateId) {

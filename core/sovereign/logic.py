@@ -155,8 +155,18 @@ async def run(core, event, umo: str, stage, trace: LogicTrace, *, advice=None) -
     Returns:
         A validated four-line brief or an empty string.
     """
+    try:
+        from astrbot.core.agent.runtime import AgentInput, AgentPermissions
+    except ModuleNotFoundError as exc:
+        # 4.29.4 has no capability admission API. Use only its plain text
+        # contract. Never downgrade on a failed permission check or live run.
+        if exc.name != "astrbot.core.agent.runtime":
+            raise
+        from astrbot.core import astr_main_agent
+        if not hasattr(astr_main_agent, "MainAgentBuildConfig"):
+            raise
+        return await _legacy_text(core, event, umo, stage, trace, advice)
     from astrbot.core.agent.hooks import BaseAgentRunHooks
-    from astrbot.core.agent.runtime import AgentInput, AgentPermissions
     from astrbot.core.agent.tool import ToolSet
     from astrbot.core.agent_input import admit_agent_input
     from astrbot.core.astr_agent_runtime.context import AstrAgentContext
@@ -215,6 +225,8 @@ async def run(core, event, umo: str, stage, trace: LogicTrace, *, advice=None) -
         return ""
     local.clear_result()
     pid = str(core.cfg.get("logic_provider_id") or "").strip() or await ctx.get_current_chat_provider_id(umo)
+    if not isinstance(pid, str) or not pid.strip():
+        raise RuntimeError("no_logic_provider")
     settings = dict(ctx.get_config(umo=umo))
     settings["provider_settings"] = dict(settings.get("provider_settings") or {})
     config = MainAgentBuildConfig.from_config(settings)
@@ -321,3 +333,37 @@ async def run(core, event, umo: str, stage, trace: LogicTrace, *, advice=None) -
         return ""
     budget.media = choice if brief else None
     return brief
+
+
+async def _legacy_text(core, event, umo, stage, trace, advice):
+    """Text-only 4.29 path, sharing the admitted turn and budget with Language."""
+    from . import turn_authority
+    from .budget import attached
+
+    budget = trace.budget
+    sender = event.get_sender_id()
+    mid = getattr(event.message_obj, "message_id", None)
+    ctx = core.context
+
+    def live():
+        budget.check_preparation()
+        return (not budget.closed and not budget.issued and not event.is_stopped()
+                and not getattr(core, "_closing", False) and ctx is core.context
+                and not getattr(event, "_sovereign_boundary_silence", False)
+                and attached(event) is budget and budget.umo == umo
+                and event.get_sender_id() == sender and getattr(event.message_obj, "message_id", None) == mid
+                and budget.panel.owner is core._turns.panel.owner
+                and turn_authority.stage_current(core, budget)
+                and (ctx.get_config(umo=umo).get("provider_settings") or {}).get("enable", True))
+
+    if not live():
+        return ""
+    if advice is not None and budget.remaining >= 3:
+        stage.scene += await advice()
+    if not live():
+        return ""
+    stage.system_prompt = zones.fill_tools(stage.system_prompt, ())
+    result = await core._plain_call(umo, budget, "logic", stage.system_prompt, stage.scene, current=live)
+    if not live():
+        return ""
+    return validated_brief(result, budget=budget, question=event.get_message_str())

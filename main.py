@@ -659,7 +659,7 @@ class SovereignPlugin(PluginWebAndAdminMixin, Star):
         self._sovereign_start_failed = False
         try:
             from .core.sovereign.runtime import SovereignCore
-            self.sovereign = SovereignCore(self.context, self.config)
+            self.sovereign = SovereignCore(self.context, self.config, data_root=self._data_root)
             self.sovereign.expression_host = self
             if getattr(self.sovereign, "internal_horizons", None) is not None:
                 import weakref
@@ -2178,7 +2178,25 @@ class SovereignPlugin(PluginWebAndAdminMixin, Star):
                 current_time=self.time_service.time(),
             )
 
+    def _detach_web_handlers(self) -> None:
+        """An older instance must not remove routes already rebound by a reload."""
+        exports = getattr(self, "_series_view_api", {})
+        registered = getattr(self.context, "registered_web_apis", None)
+        if isinstance(registered, list):
+            handlers = {id(handler) for handler in exports.values()}
+            core = self.sovereign
+            registered[:] = [
+                row for row in registered
+                if not (isinstance(row, (tuple, list)) and len(row) >= 2 and (
+                    id(row[1]) in handlers
+                    or (core is not None and getattr(row[1], "__self__", None) is core)
+                ))
+            ]
+        exports.clear()
+        self._web_apis_registered = False
+
     async def terminate(self) -> None:
+        self._detach_web_handlers()
         if self.sovereign is not None:
             try:
                 await self.sovereign.terminate()
@@ -5056,7 +5074,7 @@ class SovereignPlugin(PluginWebAndAdminMixin, Star):
     @filter.command("角色世界", alias={"dworld"})
     @filter.permission_type(getattr(getattr(filter, "PermissionType", None), "ADMIN", "ADMIN"))
     async def cmd_world_admin(self, event: AstrMessageEvent):
-        """查看或推进角色世界状态（管理员）。用法：/角色世界 [列表|推进]"""
+        """查看或推进角色世界状态（管理员）。用法：/角色世界 [列表|角色卡|推进]"""
         sub = getattr(self.sovereign, "internal_world", None) if self.sovereign else None
         if sub is None:
             yield event.plain_result("角色世界尚未就绪，请稍后再试。")

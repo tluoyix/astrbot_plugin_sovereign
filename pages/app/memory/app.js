@@ -174,7 +174,7 @@ function renderNarrative(result) {
   const snapshot = life.snapshot;
   if (result?.enabled === false || life.managed === false || life.available === false
       || !snapshot || snapshot.managed === false) {
-    clearNarrative(life.reason || result?.reason || "当前会话尚未启用持续叙事生活；请在设置中配置会话范围。请确认生活插件与世界书已连接。");
+    clearNarrative(life.reason || result?.reason || "当前会话暂无角色生活记录。请在参数配置中检查「角色叙事服务」和授权会话范围。纪念日和约定可单独记录。");
     return;
   }
   narrativeData = result;
@@ -294,6 +294,7 @@ function addFormHasInput() {
 function setEnabled() {
   const ok = online && Boolean(selectedUmo) && !busy;
   els.btnAdd.disabled = !ok;
+  els.addFields.querySelectorAll("input").forEach((input) => { input.disabled = !selectedUmo; });
   els.btnMuteTonight.disabled = !ok;
   if (els.btnUnmute) els.btnUnmute.disabled = !ok;
   els.btnLoad.disabled = !ok;
@@ -378,7 +379,12 @@ function renderList() {
   if (!selectedUmo) {
     els.listHost.innerHTML = "";
     els.listEmpty.classList.remove("hidden");
-    setText(els.listEmpty, msg("请先在上方选择会话，或在「对话主控」选中群聊后打开「记忆小本」。"));
+    const hint = !online
+      ? "会话列表读取失败，请点「刷新」重试。"
+      : els.sessionSelect.options.length <= 1
+        ? "还没有可选会话。请先在目标会话与角色正常对话一次，再点「刷新」并选择会话。"
+        : "请先在上方选择会话，或在「对话主控」选中群聊后打开「记忆小本」。";
+    setText(els.listEmpty, msg(hint));
     return;
   }
   if (!rows.length) {
@@ -471,7 +477,8 @@ async function loadNotebook() {
   if (!selectedUmo) {
     notebook = { anniversaries: [], reminders: [], slang_trials: [], mute_until: 0 };
     renderList();
-    setText(els.sessionNote, msg("未选择会话。"));
+    setText(els.sessionNote, !online || els.sessionSelect.options.length <= 1
+      ? els.listEmpty.textContent : msg("未选择会话。"));
     return;
   }
   try {
@@ -711,6 +718,7 @@ async function boot() {
       els.addNote.textContent = "";
       els.addNote.classList.remove("error");
       paintAddForm();
+      setEnabled();
       renderList();
     });
     node.addEventListener("keydown", (event) => {

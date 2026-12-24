@@ -103,7 +103,7 @@
                 <div>
                   <p class="eyebrow" data-series-text="STEP 01 · SCOPE">STEP 01 · SCOPE</p>
                   <h2 id="step1Title" data-series-text="生效范围与昵称">生效范围与昵称</h2>
-                  <p class="step-lede" data-series-text="先决定机器人要在哪些群聊生效，并填写大家常叫的昵称。排除名单始终优先。">先决定机器人要在哪些群聊生效，并填写大家常叫的昵称。排除名单始终优先。</p>
+                  <p class="step-lede" data-series-text="首次接入建议只选一个测试群，确认它不在排除名单里。只想观察时，请在第 3 步选「先观察试跑」。">首次接入建议只选一个测试群，确认它不在排除名单里。只想观察时，请在第 3 步选「先观察试跑」。</p>
                 </div>
               </div>
 
@@ -128,7 +128,7 @@
                         <strong data-series-text="指定群聊">指定群聊</strong>
                         <span class="pill-tag" data-series-text="推荐试跑">推荐试跑</span>
                       </span>
-                      <span class="choice-desc" data-series-text="只对勾选或填写的群号生效，适合先在 1–2 个常用群观察效果。">只对勾选或填写的群号生效，适合先在 1–2 个常用群观察效果。</span>
+                      <span class="choice-desc" data-series-text="只接入勾选或填写的群号。多个平台有相同群号时，请一并核对。">只接入勾选或填写的群号。多个平台有相同群号时，请一并核对。</span>
                     </span>
                   </label>
                   <label class="choice-card" id="scopeCardAll">
@@ -138,7 +138,7 @@
                         <strong data-series-text="全部群聊">全部群聊</strong>
                         <span class="pill-tag pill-muted" data-series-text="排除优先">排除优先</span>
                       </span>
-                      <span class="choice-desc" data-series-text="对所有群聊生效；需要跳过公告群或工作群时，可加入下方排除名单。">对所有群聊生效；需要跳过公告群或工作群时，可加入下方排除名单。</span>
+                      <span class="choice-desc" data-series-text="接入所有未排除的群，包括以后加入的群。下方勾选的是要排除的群。">接入所有未排除的群，包括以后加入的群。下方勾选的是要排除的群。</span>
                     </span>
                   </label>
                 </div>
@@ -357,10 +357,11 @@
                 <div>
                   <p class="eyebrow" data-series-text="STEP 03 · STYLE & TOGGLES">STEP 03 · STYLE &amp; TOGGLES</p>
                   <h2 id="step3Title" data-series-text="互动风格与高频开关">互动风格与高频开关</h2>
-                  <p class="step-lede" data-series-text="挑选最贴近你群聊氛围的参与风格，并顺手确认私聊、作息与媒体理解开关。">挑选最贴近你群聊氛围的参与风格，并顺手确认私聊、作息与媒体理解开关。</p>
+                  <p class="step-lede" data-series-text="「先观察试跑」会开启全局观察。其他风格只调整互动节奏，保留原有的全局观察设置。">「先观察试跑」会开启全局观察。其他风格只调整互动节奏，保留原有的全局观察设置。</p>
                 </div>
               </div>
 
+              <p class="setup-alert" id="styleReplyHint" role="status"></p>
               <div class="style-cards" id="styleCards" role="radiogroup" aria-label="互动风格场景卡片" data-series-aria-label="互动风格场景卡片"></div>
 
               <div class="setup-subsection toggles-subsection">
@@ -370,7 +371,7 @@
                     <div class="toggle-copy">
                       <strong data-series-text="接管私聊">接管私聊</strong>
                       <span class="config-key">private_chat_enabled</span>
-                      <p data-series-text="开启后，私聊消息也会进入回复节奏与人设对话链路。">开启后，私聊消息也会进入回复节奏与人设对话链路。</p>
+                      <p data-series-text="开启后还会接管私聊。只测试群聊时请保持关闭。">开启后还会接管私聊。只测试群聊时请保持关闭。</p>
                     </div>
                     <input type="checkbox" id="togglePrivateChat" class="toggle-switch" />
                   </label>
@@ -402,19 +403,11 @@
                 <div>
                   <p class="eyebrow" data-series-text="STEP 04 · REVIEW & COMPANIONS">STEP 04 · REVIEW &amp; COMPANIONS</p>
                   <h2 id="step4Title" data-series-text="核对保存与伙伴联动">核对保存与伙伴联动</h2>
-                  <p class="step-lede" data-series-text="确认本次运行路径与具体改动项后即可保存；其余未涉及的高级参数保持原样。">确认本次运行路径与具体改动项后即可保存；其余未涉及的高级参数保持原样。</p>
+                  <p class="step-lede" data-series-text="先核对接入范围和回复方式，再保存。引导不会切换统御运行模式或关闭彩排。">先核对接入范围和回复方式，再保存。引导不会切换统御运行模式或关闭彩排。</p>
                 </div>
               </div>
 
               <div class="review-path-grid" id="reviewPathGrid"></div>
-
-              <div class="review-warnings hidden" id="reviewWarnings" role="status" aria-live="polite">
-                <div class="warning-head">
-                  <strong id="reviewWarningTitle" data-series-text="运行路径需要核对">运行路径需要核对</strong>
-                  <span id="reviewWarningCount"></span>
-                </div>
-                <ul id="reviewWarningList"></ul>
-              </div>
 
               <div class="diff-section">
                 <div class="diff-head">
@@ -423,6 +416,14 @@
                 </div>
                 <p class="field-hint" data-series-text="只提交下方列出的已改动键，不会覆盖完整配置页里的其余参数。">只提交下方列出的已改动键，不会覆盖完整配置页里的其余参数。</p>
                 <div class="diff-list" id="reviewDiffList"></div>
+              </div>
+
+              <div class="review-warnings hidden" id="reviewWarnings" role="status" aria-live="polite">
+                <div class="warning-head">
+                  <strong id="reviewWarningTitle" data-series-text="运行路径需要核对">运行路径需要核对</strong>
+                  <span id="reviewWarningCount"></span>
+                </div>
+                <ul id="reviewWarningList"></ul>
               </div>
 
               <div class="save-bar">
@@ -436,7 +437,14 @@
 
               <div class="save-success hidden" id="saveSuccessBanner" role="status" aria-live="polite">
                 <strong data-series-text="配置已保存">配置已保存</strong>
-                <p data-series-text="你可以前往控制台观察群聊实时状态，或继续配置下方伙伴插件。">你可以前往控制台观察群聊实时状态，或继续配置下方伙伴插件。</p>
+                <p id="savedReplyHint"></p>
+              </div>
+
+              <div class="setup-banner" id="conversationGuide">
+                <strong>如何让统御参与正常对话？</strong>
+                <p>1. 保存引导配置后，点「打开完整配置页」。核对指定接入群、排除群、统御允许群和私聊范围，首次只留一个测试群。</p>
+                <p>2. 准备好真实发送后，搜索「统御运行模式」并选 takeover（接管），关闭「统御彩排不发送」和「全局观察」，再保存。</p>
+                <p>3. 核对「当前运行路径」和「待生效」，按提示重载。在控制台「会话观测」检查本群观察设置。确认后在测试群 @ 机器人，到「场景回放」查看结果。</p>
               </div>
 
               <div class="setup-template-receipt hidden" id="setupTemplateReceipt" role="status" aria-live="polite"></div>

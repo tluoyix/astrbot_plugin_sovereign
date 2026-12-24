@@ -64,3 +64,22 @@ def resolve_data_root(legacy_dir: Path) -> Path:
             logger.error("Legacy memory migration failed; refusing to switch data directory type=%s", type(exc).__name__)
             raise
     return target
+
+
+def seed_runtime_state(target: Path, *sources: Path) -> None:
+    """Import a still-present local state file once, without overwriting host data."""
+    from .sovereign.prepare_state_upgrade import decode_state
+
+    if target.exists() or target.is_symlink():
+        return
+    for old in sources:
+        if old == target or old.is_symlink() or not old.is_file():
+            continue
+        try:
+            saved = decode_state(old.read_bytes())
+        except (ValueError, OSError):
+            logger.warning("[Sovereign] Unreadable legacy state left untouched")
+            return
+        if saved:
+            _copy_missing(old, target)
+        return

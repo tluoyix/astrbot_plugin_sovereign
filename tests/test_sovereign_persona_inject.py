@@ -507,16 +507,20 @@ def test_snapshot_only_keeps_lengths_and_digests(tmp_path, monkeypatch):
     import json
     from astrbot_plugin_sovereign.core.sovereign import runtime as rt
 
-    monkeypatch.setattr(rt, "PLUGIN_DIR", tmp_path)
+    monkeypatch.setattr(rt, "PLUGIN_DIR", tmp_path / "code")
+    data_dir = tmp_path / "plugin_data" / "sovereign"
+    data_dir.mkdir(parents=True)
     persona = "你是助手。\n\n一、身份\n大学生。"
     system_prompt = "【逻辑区】\n\n" + persona.strip() + "\n\n动态注入内容"
     zones = SimpleNamespace(system_prompt=system_prompt, prompt="语言区全文")
     obj = SimpleNamespace(
+        _runtime_dir=data_dir,
         cfg={"prompt_snapshot": True, "prompt_snapshot_keep": 5},
         _trace=lambda e: "t1",
     )
     rt.SovereignCore._save_prompt_snapshot(obj, None, "umo", zones, persona)
-    snap = json.loads((tmp_path / "prompt_snapshots" / "t1.json").read_text(encoding="utf-8"))
+    assert not (rt.PLUGIN_DIR / "prompt_snapshots").exists()
+    snap = json.loads((data_dir / "prompt_snapshots" / "t1.json").read_text(encoding="utf-8"))
     raw = json.dumps(snap, ensure_ascii=False)
     assert all(fragment not in raw for fragment in ("一、身份", "动态注入内容", "语言区全文"))
     assert snap["persona_chars"] == len(persona.strip())

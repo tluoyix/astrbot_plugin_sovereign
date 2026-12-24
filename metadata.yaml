@@ -3,7 +3,7 @@ display_name: 统御核心
 short_desc: 集人格设定、情绪变化、会话记忆、群聊学习、角色世界与群聊参与判断于一体。
 desc: |
   让 AstrBot 角色记住约定、听懂群里的梗、聊起日常，也能判断该回谁、何时接话。支持人格设定、情绪变化、会话记忆、群聊学习和角色世界。
-version: v1.21.2
+version: v1.21.3
 author: "tluoyix, ysyhlly"
 repo: "https://github.com/tluoyix/astrbot_plugin_sovereign"
 astrbot_version: ">=4.29.4,<5"

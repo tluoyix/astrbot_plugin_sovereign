@@ -15,7 +15,7 @@ from typing import Any
 
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import AstrMessageEvent
-from astrbot.api.star import Context, Star, StarTools
+from astrbot.api.star import Context, StarTools
 
 from .adapters.video_media import cleanup_stale_temp_dirs
 from .core.contract import (
@@ -403,13 +403,12 @@ def _accepts_kwarg(fn: Any, name: str) -> bool:
 from .. import derive_lifecycle
 
 
-class HorizonsSubsystem(Star):
+class HorizonsSubsystem:
     """Reading (角色见闻): isolated external reading, dual-LLM review, zero-I/O chat projection."""
 
     def __init__(
         self, context: Context, config: AstrBotConfig | dict[str, Any] | None = None
     ):
-        super().__init__(context)
         self.context = context
         self.config = config if config is not None else {}
         self.engine: HorizonsEngine | None = None

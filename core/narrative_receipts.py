@@ -25,6 +25,10 @@ def authorized(manager, event, recipient):
         return False
     if callable(getattr(host, "is_group_takeover_enabled", None)) and not manager._takeover_enabled(umo):
         return False
+    if parts[1] == "GroupMessage":
+        shadow = getattr(host, "is_session_shadow_mode", None)
+        if callable(shadow) and shadow(umo, group_id=parts[2]):
+            return False
     runtime = getattr(host, "_sessions", {}).get(umo)
     if runtime is not None:
         if getattr(runtime, "umo", umo) != umo or any(runtime.is_recalled(i) for i in sources(event)):
@@ -78,9 +82,22 @@ async def consume(manager, recipient):
                 revoked = await io.call("notification_check", journal.notification_withdrawn, umo, sources(event))
                 return not revoked and authorized(manager, event, recipient)
 
+            # Cold startup can precede account binding. Leave the original cursor
+            # untouched until the host can establish the identity for this UMO.
+            if (event.get("data", {}).get("account_id") and not getattr(
+                    getattr(host, "_sessions", {}).get(umo), "bot_id", None)):
+                break
             if not await current():
                 await io.call("notification_invalid", journal.ack, eid, recipient, "invalidated")
                 continue
+            allows = getattr(host.integrations, "allows_notification", None)
+            access = allows(recipient, event["scope"]) if callable(allows) else True
+            if access is False:
+                # A later re-enable does not resurrect a revoked notification.
+                await io.call("notification_invalid", journal.ack, eid, recipient, "invalidated")
+                continue
+            if access is not True:
+                break
             method = "observe_events" if recipient == "self_learning" else "ingest_events"
             partner = host.integrations.narrative_provider(recipient)
             if not callable(getattr(partner, method, None)):
@@ -90,7 +107,14 @@ async def consume(manager, recipient):
             if not await current():
                 await io.call("notification_invalid", journal.ack, eid, recipient, "invalidated")
                 continue
-            if partner is not host.integrations.narrative_provider(recipient):
+            access = allows(recipient, event["scope"]) if callable(allows) else True
+            if access is False:
+                await io.call("notification_invalid", journal.ack, eid, recipient, "invalidated")
+                continue
+            if (access is not True
+                    or (event.get("data", {}).get("account_id") and not getattr(
+                        getattr(host, "_sessions", {}).get(umo), "bot_id", None))
+                    or partner is not host.integrations.narrative_provider(recipient)):
                 await io.call("notification_release", journal.retry_notification, eid, recipient)
                 break
             result = await manager.call(recipient, method, [event])

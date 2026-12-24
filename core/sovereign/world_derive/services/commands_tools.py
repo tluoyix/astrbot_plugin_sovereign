@@ -94,6 +94,9 @@ class WorldCommandService:
         if arg in {"推进", "tick"}:
             st, is_idle = self.clock.advance_tick(pid)
             return f"已推进角色时钟：{st.state} · {st.activity_label}（idle={is_idle}）"
+        if arg == "角色卡":
+            cards = self.worldbook.store.list_cards()
+            return f"角色卡（{len(cards)}）：{'、'.join(c.name for c in cards[:8]) or '无'}"
         if arg in {"列表", "list"}:
             books = self.worldbook.store.list_worldbooks()
             cards = self.worldbook.store.list_cards()

@@ -1,13 +1,20 @@
 """Integration ownership for the deployed four-plugin installation."""
 from __future__ import annotations
 
-from .catalog import companion_snapshot, find_companion
+from .catalog import companion_access, companion_snapshot, find_companion
 
 
 class IntegrationRegistry:
     def __init__(self, context=None, *, owner=None):
         self.context = context
         self.owner = owner
+
+    def allows_notification(self, name, scope):
+        if name != "livingmemory":
+            return True
+        if getattr(self.owner, "_shutting_down", False) or not isinstance(scope, dict):
+            return None
+        return companion_access(self.context, name, scope.get("umo"))
 
     def narrative_provider(self, name: str):
         # Old journal labels identify a protocol, never a plugin to auto-discover.

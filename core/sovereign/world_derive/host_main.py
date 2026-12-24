@@ -1,4 +1,4 @@
-"""WorldSubsystem(Star)：吸收的角色世界核心（Phase 2c，库收归完全自有）。
+"""WorldSubsystem：吸收的角色世界核心（Phase 2c，库收归完全自有）。
 
 照 horizons_derive/learning_derive 吸收范式：剥 @filter/@command 装饰器，
 命令/工具由统御 main.py 包装器委托；面板 API 挂 /astrbot_plugin_sovereign/world/*。
@@ -22,7 +22,7 @@ from typing import Any
 
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import AstrMessageEvent
-from astrbot.api.star import Context, Star, StarTools
+from astrbot.api.star import Context, StarTools
 
 from .api import WorldWebAPI
 from .defaults import PLUGIN_VERSION, WORLD_PROVIDER_ID
@@ -39,7 +39,7 @@ def _strip_cmd_prefix(event: Any) -> str:
     return parts[1].strip() if len(parts) > 1 else ""
 
 
-class WorldSubsystem(Star):
+class WorldSubsystem:
     """角色世界核心：角色时钟、角色卡/世界书、轻量地点天气、世界子系统。
 
     不含小屋 cabin（cabin3d/明信片/花园浇水/信箱投递）与 azgaar 地图渲染；
@@ -49,7 +49,6 @@ class WorldSubsystem(Star):
     def __init__(
         self, context: Context, config: AstrBotConfig | dict[str, Any] | None = None
     ):
-        super().__init__(context)
         self.context = context
         self.config = config if config is not None else {}
         self.world: DynamicsWorldRuntime | None = None
@@ -428,7 +427,7 @@ class WorldSubsystem(Star):
             yield event.plain_result(text)
 
     async def cmd_world_admin(self, event: AstrMessageEvent):
-        """查看或推进角色世界状态（管理员）。用法：/角色世界 [列表|推进]"""
+        """查看或推进角色世界状态（管理员）。用法：/角色世界 [列表|角色卡|推进]"""
         scope = {"umo": str(getattr(event, "unified_msg_origin", "") or "")}
         resolved = self._resolve_scope(scope)
         stamp = self._stamp(resolved, event)

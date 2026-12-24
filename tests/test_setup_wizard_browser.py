@@ -39,7 +39,7 @@ def _install_wizard_bridge(context, state: dict):
                         "schema": schema,
                         "stored": dict(state.get("stored", {})),
                         "effective": dict(state.get("effective", {})),
-                        "mismatches": [],
+                        "mismatches": state.get("mismatches", []),
                         "warnings": [],
                     },
                 }
@@ -269,7 +269,7 @@ def _install_wizard_bridge(context, state: dict):
                         "schema": schema,
                         "stored": dict(state["stored"]),
                         "effective": dict(state["effective"]),
-                        "mismatches": [],
+                        "mismatches": state.get("mismatches", []),
                         "warnings": [],
                     },
                 }
@@ -621,6 +621,8 @@ def test_config_page_open_setup_wizard_button(browser, page_server):
         _install_wizard_bridge(context, state)
         page = context.new_page()
         page.goto(f"{page_server}/config/index.html")
+        # The configuration page rejects navigation while loading.
+        page.locator('#configForm[aria-busy="false"]').wait_for()
         btn = page.locator("#btnOpenSetupWizard")
         btn.wait_for(state="visible")
         btn.click()
@@ -682,7 +684,7 @@ def test_fresh_install_with_decision_provider_and_style_presets(browser, page_se
         assert page.locator("#backendJev").is_checked()
         assert page.locator("#decisionProviderSelect").input_value() == "sys1/jev-primary"
 
-        # Step 3: pick lively preset and verify exact 7 keys saved
+        # Step 3: pick lively and verify all six tuning parameters without changing observation
         page.locator("#stepBtn3").click()
         page.locator('[data-style-id="lively"]').click()
         page.locator("#stepBtn4").click()
@@ -690,6 +692,7 @@ def test_fresh_install_with_decision_provider_and_style_presets(browser, page_se
         page.locator("#saveSuccessBanner").wait_for(state="visible")
 
         cfg = state["saved_configs"][0]["config"]
+        assert "shadow_mode" not in cfg
         assert cfg["decision_provider"] == "sys1/jev-primary"
         assert cfg["presence_knob"] == "lively"
         assert cfg["reply_probability_threshold"] == 55
@@ -730,3 +733,179 @@ def test_sovereign_stage_probe_no_implicit_save(browser, page_server):
         page.locator('[data-group-check="10001"]').wait_for()
         assert not any(m == "post" and path == "config" for m, path, _ in state["calls"])
         assert len(state["probe_payloads"]) == 1
+
+
+def _setup_state(*, mode="shadow", dry=True, merge=False, observe=False, groups=()):
+    values = {
+        "enable": True, "takeover_all": False, "takeover_groups": list(groups),
+        "exclude_groups": [], "private_chat_enabled": False,
+        "sovereign_mode": mode, "sovereign_dry_run": dry,
+        "sovereign_chain_merge": merge, "shadow_mode": observe,
+    }
+    return {
+        "control": {
+            "mode": mode, "takeover": mode == "takeover", "dry_run": dry,
+            "global_shadow": observe, "legacy_models": False,
+            "stages": ["logic"] if mode == "takeover" else [],
+            "summary": f"统御 {mode}",
+        },
+        "stored": values.copy(), "effective": values.copy(),
+    }
+
+
+@pytest.mark.parametrize(("width", "style"), [(375, "lively"), (1440, "sensible")])
+def test_first_group_guidance_and_config_handoff(browser, page_server, width, style):
+    state = _setup_state()
+    state["ui"] = "night" if width == 375 else "day"
+    with browser.new_context(viewport={"width": width, "height": 812}) as context:
+        _install_wizard_bridge(context, state)
+        page = context.new_page()
+        page.goto(f"{page_server}/index.html")
+        page.locator('[data-group-check="10001"]').check()
+        assert page.locator("#modeTakeoverSpecific").is_checked()
+        page.locator("#btnNextStep").click()
+        assert "下一步" in page.locator("#stageHint").inner_text()
+        assert page.locator("#btnProbeModels").is_hidden()
+        assert page.locator("#btnProbeModels").is_disabled()
+        page.locator("#btnNextStep").click()
+        page.locator(f'[data-style-id="{style}"]').click()
+        assert not page.locator("#togglePrivateChat").is_checked()
+        assert "基础流程仍可能实际回复" in page.locator("#stepPanel3").inner_text()
+        page.locator("#btnNextStep").click()
+        warnings = page.locator("#reviewWarnings").inner_text()
+        assert "统御只观察" in warnings and "基础流程仍可能实际回复" in warnings
+        assert "先观察试跑" in warnings
+        assert not [path for method, path, _ in state["calls"] if method == "post"]
+        page.locator("#btnSaveSetup").click()
+        page.locator("#saveSuccessBanner").wait_for()
+        assert "基础流程仍可能实际回复" in page.locator("#saveSuccessBanner").inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        guide = page.locator("#conversationGuide").inner_text()
+        for term in ("正常对话", "统御运行模式", "takeover", "统御彩排不发送", "全局观察",
+                     "会话观测", "待生效", "测试群"):
+            assert term in guide
+        page.locator("#btnGoConfig").click()
+        page.wait_for_url("**/config/index.html**")
+        page.locator('#configForm[aria-busy="false"]').wait_for()
+        for key, label in (("sovereign_mode", "统御运行模式"), ("sovereign_dry_run", "统御彩排不发送"),
+                           ("shadow_mode", "全局观察")):
+            page.locator("#configSearch").fill(label)
+            field = page.locator(f'[data-config-key="{key}"]')
+            field.wait_for(timeout=5000)
+            if key == "sovereign_mode":
+                assert field.input_value() == "shadow"
+                assert field.locator('option[value="takeover"]').count() == 1
+        assert [path for method, path, _ in state["calls"] if method == "post"] == ["config", "ui_preferences"]
+        updates = state["saved_configs"][0]["config"]
+        assert updates["takeover_groups"] == ["10001"]
+        assert set(updates) <= {
+            "takeover_groups", "presence_knob", "reply_probability_threshold", "debounce_base_cooldown",
+            "debounce_extended_cooldown", "debounce_max_cap", "deep_cooling_minutes",
+        }
+        assert set(updates) == set(state["saved_configs"][0]["baseline"])
+        if style == "sensible":
+            assert updates == {"takeover_groups": ["10001"]}
+
+
+@pytest.mark.parametrize("style", ["lively", "quiet", "sensible"])
+def test_style_never_lifts_existing_global_observation(browser, page_server, style):
+    state = _setup_state(mode="takeover", dry=False, observe=True, groups=["10001"])
+    with browser.new_context() as context:
+        _install_wizard_bridge(context, state)
+        page = context.new_page()
+        page.goto(f"{page_server}/setup/index.html")
+        page.locator('[data-group-check="10001"]').wait_for()
+        page.locator("#botNamesInput").fill("小满")
+        page.locator("#stepBtn3").click()
+        card = page.locator(f'[data-style-id="{style}"]')
+        card.click()
+        assert "全局观察关" not in card.inner_text()
+        assert "全局观察" in page.locator("#styleReplyHint").inner_text()
+        page.locator("#stepBtn4").click()
+        assert not page.locator('[data-diff-key="shadow_mode"]').count()
+        page.locator("#btnSaveSetup").click()
+        page.locator("#saveSuccessBanner").wait_for()
+        assert "shadow_mode" not in state["saved_configs"][0]["config"]
+        assert state["effective"]["shadow_mode"] is True
+        assert "全局观察" in page.locator("#saveSuccessBanner").inner_text()
+        assert page.locator("#conversationGuide").is_visible()
+        assert not state.get("probe_payloads")
+
+
+@pytest.mark.parametrize(("overrides", "expected"), [
+    ({"merge": True}, "基础流程也保持静默"),
+    ({"mode": "takeover"}, "统御只彩排"),
+    ({"mode": "takeover", "dry": False}, "逐轮判断"),
+    ({"mode": "off"}, "统御已关闭"),
+    ({"mode": "unavailable"}, "尚未确认"),
+])
+def test_review_explains_running_path_without_switching_it(browser, page_server, overrides, expected):
+    state = _setup_state(**overrides)
+    with browser.new_context() as context:
+        _install_wizard_bridge(context, state)
+        page = context.new_page()
+        page.goto(f"{page_server}/setup/index.html")
+        page.locator('[data-group-check="10001"]').check()
+        page.locator("#stepBtn4").click()
+        assert expected in page.locator("#stepPanel4").inner_text()
+        assert not state.get("saved_configs")
+        assert not state.get("probe_payloads")
+
+
+def test_pending_takeover_keeps_running_shadow_warning(browser, page_server):
+    state = _setup_state()
+    state["stored"].update(sovereign_mode="takeover", sovereign_dry_run=False)
+    state["mismatches"] = ["sovereign_mode", "sovereign_dry_run"]
+    with browser.new_context() as context:
+        _install_wizard_bridge(context, state)
+        page = context.new_page()
+        page.goto(f"{page_server}/setup/index.html")
+        page.locator('[data-group-check="10001"]').check()
+        page.locator("#stepBtn4").click()
+        page.locator("#btnSaveSetup").click()
+        page.locator("#saveSuccessBanner").wait_for()
+        receipt = page.locator("#saveSuccessBanner").inner_text()
+        assert "待重载" in receipt and "统御只观察" in receipt
+        assert state["saved_configs"][0]["config"] == {"takeover_groups": ["10001"]}
+        page.locator("#stepBtn3").click()
+        page.locator('[data-style-id="observe"]').click()
+        page.locator("#stepBtn4").click()
+        assert page.locator("#saveSuccessBanner").is_hidden()
+        assert "全局观察" in page.locator("#reviewWarnings").inner_text()
+        assert page.locator('[data-diff-key="shadow_mode"]').is_visible()
+
+
+def test_observe_after_scope_review_preserves_exclusions_and_private_choice(browser, page_server):
+    state = _setup_state()
+    for panel in ("stored", "effective"):
+        state[panel].update(exclude_groups=["10002"], sovereign_group_allow=["10001"])
+    with browser.new_context() as context:
+        _install_wizard_bridge(context, state)
+        page = context.new_page()
+        page.goto(f"{page_server}/setup/index.html")
+        page.locator('[data-group-check="10002"]').check()
+        page.locator("#stepBtn4").click()
+        assert "尚未选择" in page.locator("#reviewWarnings").inner_text()
+        assert page.locator("#conversationGuide").is_hidden()
+        page.locator("#stepBtn1").click()
+        page.locator('[data-group-check="10002"]').uncheck()
+        page.locator('[data-group-check="10001"]').check()
+        page.locator("#modeTakeoverAll").check()
+        page.locator("#stepBtn3").click()
+        page.locator("#togglePrivateChat").check()
+        page.locator("#stepBtn4").click()
+        warning = page.locator("#reviewWarnings").inner_text()
+        assert "所有未排除的群" in warning and "包含私聊" in warning
+        assert not state.get("saved_configs")
+
+        page.locator("#stepBtn1").click()
+        page.locator("#modeTakeoverSpecific").check()
+        page.locator("#stepBtn3").click()
+        page.locator("#togglePrivateChat").uncheck()
+        page.locator('[data-style-id="observe"]').click()
+        page.locator("#stepBtn4").click()
+        assert "暂停普通对话回复" in page.locator("#reviewWarnings").inner_text()
+        page.locator("#btnSaveSetup").click()
+        page.locator("#saveSuccessBanner").wait_for()
+        assert state["saved_configs"][0]["config"] == {"takeover_groups": ["10001"], "shadow_mode": True}
+        assert not state.get("probe_payloads")

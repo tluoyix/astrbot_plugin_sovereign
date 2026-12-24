@@ -9,6 +9,8 @@ import subprocess
 import sys
 
 BACKEND = [
+    "test_install_storage", "test_fresh_install_contract", "test_legacy_takeover_text", "test_scoped_model_selection",
+    "test_companion_session_access", "test_turn_account_binding",
     "test_builtin_systemone", "test_wake_policy", "test_strong_wake_delivery",
     "test_jev_decision", "test_jev_decision_layer", "test_jev_turn_completion", "test_selflearning_affection", "test_participation_prompts", "test_member_stop",
     "test_jev_input_optimization", "test_conversation_map", "test_turn_evidence_contract", "test_persona_explicit_context", "test_persona_reply_identity", "test_context_retrieval",
@@ -41,6 +43,8 @@ BACKEND = [
     "test_batch4_ci_and_series_gates",
 ]
 BROWSER = [
+    "test_setup_wizard_browser",
+    "test_builtin_first_use_browser",
     "test_systemone_settings_browser",
     "test_simplified_pages_browser",
     "test_ui_theme_browser",

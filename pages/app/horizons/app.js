@@ -163,7 +163,7 @@ function renderQuestions(items) {
 function renderSources(data) {
   const box = el('sourceList');
   const sources = Array.isArray(data.sources) ? data.sources : [];
-  if (!sources.length) { box.innerHTML = `<li>${escapeHtml(msg('还没有信息源，先在上方添加 feed 订阅。'))}</li>`; }
+  if (!sources.length) { box.innerHTML = `<li>${escapeHtml(msg('还没有信息源。可选择「手动剪报」粘贴正文，或添加订阅。'))}</li>`; }
   else {
     box.innerHTML = sources.map((s) => {
       const state = s.enabled ? msg('已启用') : msg('已停用');
@@ -321,27 +321,44 @@ async function refresh() {
 async function sourceOp(body, noteEl, okText) {
   setText(noteEl, msg('正在提交…'));
   try {
-    await apiPost('horizons/sources', { identity, ...body }, { timeoutMs: 30000 });
+    const result = await apiPost('horizons/sources', { identity, ...body }, { timeoutMs: 30000 });
+    if (body.op === 'manual_feed' && (result?.accepted !== true || !(result.added > 0))) {
+      setText(noteEl, msg('未新增剪报，请检查候选列表中是否已有相同内容。'));
+      return false;
+    }
     setText(noteEl, msg(okText));
     await refresh();
-  } catch (error) { setText(noteEl, friendlyError(error, msg('操作失败，请重试。'))); }
+    return true;
+  } catch (error) {
+    setText(noteEl, friendlyError(error, msg('操作失败，请重试。')));
+    return false;
+  }
 }
 
 function syncSourceFields() {
   const kind = el('sourceKind').value;
-  el('feedFields').hidden = kind !== 'feed';
-  el('biliFields').hidden = kind !== 'bilibili';
-  el('ebookFields').hidden = kind !== 'ebook';
+  for (const [type, id] of Object.entries({feed: 'feedFields', bilibili: 'biliFields', ebook: 'ebookFields', manual: 'manualFields'})) {
+    const group = el(id);
+    group.hidden = kind !== type;
+    // Hidden URL and number inputs still participate in native form validation.
+    for (const field of group.querySelectorAll('input, select, textarea')) field.disabled = group.hidden;
+  }
+  el('sourceName').hidden = kind === 'manual';
+  setText(el('btnAddSource'), kind === 'manual' ? msg('添加剪报') : msg('添加信息源'));
   const mode = el('biliMode').value;
   el('biliUid').hidden = mode !== 'up';
   el('biliPopularKind').hidden = mode !== 'popular';
 }
-el('sourceKind').addEventListener('change', syncSourceFields);
+el('sourceKind').addEventListener('change', () => {
+  setText(el('feedStatus'), '');
+  syncSourceFields();
+});
 el('biliMode').addEventListener('change', syncSourceFields);
 syncSourceFields();
 
-el('sourceForm').addEventListener('submit', (event) => {
+el('sourceForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (el('btnAddSource').disabled) return;
   const kind = el('sourceKind').value;
   const name = el('sourceName').value.trim();
   let config = {};
@@ -369,14 +386,25 @@ el('sourceForm').addEventListener('submit', (event) => {
     if (!url && !title) { setText(el('feedStatus'), msg('电子书需填 URL 或书名。')); return; }
     config = { provider: 'gutenberg', ...(url ? { url, page: url } : {}), ...(title ? { title } : {}) };
   }
-  void sourceOp({
-    op: 'create', source_kind: kind, enabled: true,
-    ...(name ? { name } : {}),
-    config,
-  }, el('feedStatus'), '已添加信息源。').then(() => {
-    el('sourceName').value = ''; el('feedUrl').value = ''; el('biliUid').value = '';
-    el('biliCookie').value = ''; el('biliSessdata').value = ''; el('ebookUrl').value = ''; el('ebookTitle').value = '';
-  });
+  const manual = kind === 'manual';
+  const text = el('manualText').value.trim();
+  if (manual && !text) { setText(el('feedStatus'), msg('请填写剪报正文。')); return; }
+  const body = manual
+    ? { op: 'manual_feed', title: el('manualTitle').value.trim(), text }
+    : { op: 'create', source_kind: kind, enabled: true, ...(name ? { name } : {}), config };
+  const fields = [...event.currentTarget.elements].filter((field) => !field.disabled && !field.hidden);
+  for (const field of fields) field.disabled = true;
+  try {
+    const ok = await sourceOp(body, el('feedStatus'), manual ? '已添加到候选剪报。' : '已添加信息源。');
+    if (ok) {
+      for (const field of fields) {
+        if (field.matches('textarea, input:not([type=number])')) field.value = '';
+      }
+    }
+  } finally {
+    for (const field of fields) field.disabled = false;
+    syncSourceFields();
+  }
 });
 
 const biliForm = el('biliConfigForm');

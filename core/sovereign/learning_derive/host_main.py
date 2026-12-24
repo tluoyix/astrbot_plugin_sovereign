@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import AstrMessageEvent
-from astrbot.api.star import Context, Star, StarTools
+from astrbot.api.star import Context, StarTools
 from astrbot.api.web import json_response, request
 
 from .core.contract import (
@@ -249,11 +249,11 @@ def _text_chat_extra_kwargs(provider, config, *, role: str = "", is_single_revie
 from .. import derive_lifecycle
 
 
-class LearningSubsystem(Star):
+class LearningSubsystem:
     """Public synchronous ingress + cached read; model and SQLite work stays off reply path."""
 
     def __init__(self, context: Context, config: AstrBotConfig):
-        super().__init__(context)
+        self.context = context
         self.config = config
         self.engine = None
         self.tasks = []

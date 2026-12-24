@@ -30,12 +30,14 @@ from __future__ import annotations
 import json
 import os
 import random
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
 try:  # 作为包内模块导入
+    from .prepare_state_upgrade import decode_state
     from .hint_schema import TIMING_CONTINUE, TIMING_DIRECT, TIMING_LIGHT
     from .state_machine import (
         ENERGY_MAX,
@@ -44,6 +46,7 @@ try:  # 作为包内模块导入
         SovereignState,
     )
 except ImportError:  # 直接 python gate.py 跑自测时
+    from prepare_state_upgrade import decode_state
     from hint_schema import TIMING_CONTINUE, TIMING_DIRECT, TIMING_LIGHT
     from state_machine import (
         ENERGY_MAX,
@@ -143,6 +146,7 @@ class SovereignRuntime:
         self._last_persist = 0.0
         self._rng = rng or random.random
 
+        self.storage_error: str | None = None
         self.store_path: Path | None = None
         if store_path and self.cfg.get("persist"):
             self.store_path = Path(store_path)
@@ -318,36 +322,45 @@ class SovereignRuntime:
         return {umo: state.snapshot() for umo, state in self._states.items()}
 
     def save(self, now: float | None = None) -> None:
-        if not self.store_path:
-            return
-        # 空状态一律不写。一次「加载时文件还没搬过来 → _states 空 → terminate 存盘」
-        # 就能把一份好好的存档覆盖成 {}，而且从此再也读不回来。
-        if not self._states:
+        if not self.store_path or not self._states or self.storage_error == "read":
             return
         now = time.time() if now is None else now
+        tmp = None
         try:
             self.store_path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.store_path.with_suffix(self.store_path.suffix + ".tmp")
-            with tmp.open("w", encoding="utf-8") as handle:
-                json.dump(self.snapshot_all(), handle, ensure_ascii=False)
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.store_path.parent, delete=False,
+            ) as handle:
+                tmp = Path(handle.name)
+                json.dump(self.snapshot_all(), handle, ensure_ascii=False, allow_nan=False)
             os.replace(tmp, self.store_path)
+            tmp = None
+            self.storage_error = None
             self._dirty = 0
             self._last_persist = now
-        except OSError:
-            # 落盘失败不能影响说话，下个窗口再试
-            pass
+        except (OSError, ValueError):
+            self.storage_error = "write"
+        finally:
+            if tmp is not None:
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def _load(self) -> None:
-        if not self.store_path or not self.store_path.exists():
+        if not self.store_path:
             return
         try:
-            with self.store_path.open("r", encoding="utf-8") as handle:
-                payload = json.load(handle)
-        except (OSError, ValueError):
+            if self.store_path.is_symlink():
+                raise ValueError("state path is a symlink")
+            payload = decode_state(self.store_path.read_bytes())
+            now = time.time()
+            restored = {umo: SovereignState.restore(raw, now=now) for umo, raw in payload.items()}
+        except FileNotFoundError:
             return
-        if not isinstance(payload, dict):
+        except (OSError, ValueError, OverflowError, RecursionError):
+            # Leave unreadable originals intact until they are repaired and reloaded.
+            self.storage_error = "read"
             return
-        now = time.time()
-        for umo, raw in payload.items():
-            if isinstance(raw, dict):
-                self._states[str(umo)] = SovereignState.restore(raw, now=now)
+        self.storage_error = None
+        self._states.update(restored)

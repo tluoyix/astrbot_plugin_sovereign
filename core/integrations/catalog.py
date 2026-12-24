@@ -71,7 +71,9 @@ def _resolve(entries, spec):
     item, obj = next(iter(active.values()))
     version = _value(item, "version", "")
     version = version[:80] if isinstance(version, str) else ""
-    if obj is None or any(getattr(obj, k, False) is True for k in ("_terminating", "_shutting_down", "_closed")):
+    if obj is not None and getattr(obj, "enabled", True) is False:
+        return None, "disabled", version, []
+    if obj is None or any(getattr(obj, k, False) is True for k in ("_terminating", "_shutting_down", "_closed", "closed")):
         return None, "loading", version, []
     if getattr(getattr(obj, "initializer", None), "is_initialized", True) is False:
         return None, "loading", version, []
@@ -109,3 +111,23 @@ def companion_snapshot(context):
                          version=version, state=state, required=False, role=spec.role, settings=spec.settings,
                          config_group=spec.config_group, missing_methods=missing))
     return dict(schema_version=1, companions=rows, blocking=[])
+
+
+def companion_access(context, key, umo):
+    """True for an authorized session, False for a denial, None when unavailable."""
+    if not isinstance(umo, str) or not umo.strip():
+        return False
+    name = "astrbot_plugin_" + key
+    try:
+        cfg = context.get_config(umo=umo)
+        if isawaitable(cfg):
+            if iscoroutine(cfg):
+                cfg.close()
+            return None
+        allowed = cfg.get("plugin_set", ["*"])
+        denied = cfg.get("disabled_plugins", [])
+        if not isinstance(allowed, (list, tuple)) or not isinstance(denied, (list, tuple)):
+            return None
+        return (list(allowed) == ["*"] or name in allowed) and name not in denied
+    except Exception:
+        return None

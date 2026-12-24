@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-import shutil
 import time
 import types
 from collections import OrderedDict
@@ -34,7 +33,7 @@ DATA_DIR = PLUGIN_DIR.parents[3]
 STATE_PATH = PLUGIN_DIR / "sovereign_state.json"
 ADJ_LOG = PLUGIN_DIR / "adj.log"
 
-# 旧账本在原来那个独立插件目录里，第一次跑时搬过来，别丢历史。
+# 兼容仍保留在插件目录的旧版状态。
 _LEGACY_ADJ = DATA_DIR / "plugins" / "astrbot_plugin_sovereign" / "adj.log"
 _LEGACY_STATE = DATA_DIR / "plugins" / "astrbot_plugin_sovereign" / "sovereign_state.json"
 
@@ -177,7 +176,7 @@ def _peer_hint(event, key="sovereign_peer_hint"):
 
 
 class SovereignCore:
-    def __init__(self, context: Context, config: dict | None = None):
+    def __init__(self, context: Context, config: dict | None = None, *, data_root: Path | None = None):
         # Star 的 __init__ 会设这个，继承一去掉就得自己来
         self.context = context
         self.cfg = dict(DEFAULT_CONFIG)
@@ -210,7 +209,20 @@ class SovereignCore:
         # 插件层显式给的 mode 优先
         inner["mode"] = self.cfg.get("mode", "shadow")
 
-        self.rt = self.gate.SovereignRuntime(store_path=STATE_PATH, cfg=inner)
+        # The host replaces the entire source tree during a ZIP update.
+        if data_root is None:
+            self._runtime_dir, state_path, self._adj_log = PLUGIN_DIR, STATE_PATH, ADJ_LOG
+        else:
+            from ..data_paths import seed_runtime_state
+
+            self._runtime_dir = Path(data_root) / "sovereign"
+            self._runtime_dir.mkdir(parents=True, exist_ok=True)
+            state_path = self._runtime_dir / "sovereign_state.json"
+            self._adj_log = self._runtime_dir / "adj.log"
+            # Diagnostic logs and prompt snapshots can contain user content.
+            # Do not migrate those implicitly when changing storage locations.
+            seed_runtime_state(state_path, STATE_PATH, _LEGACY_STATE)
+        self.rt = self.gate.SovereignRuntime(store_path=state_path, cfg=inner)
         # 学习子系统 sessions 用基座接管群（完整 umo）；takeover_groups 在基座配置里，
         # 不在 sovereign_ 前缀键中，从传入的完整插件配置捕获。
         from .settings import base_groups
@@ -242,36 +254,10 @@ class SovereignCore:
         self._inflight: set = set()
         self._writes_since_roll = 0
         self._view_cache: dict = {}
-        self._snapshot_writer = prompt_audit.SnapshotWriter(PLUGIN_DIR)
+        self._snapshot_writer = prompt_audit.SnapshotWriter(self._runtime_dir)
         self._persona_cache: str | None = None
         self._ledger = self.lib["ledger"].Ledger()
 
-        # 从旧插件目录把账本和状态接过来，只搬一次。搬家不该顺手把历史丢了。
-        # 顺序要紧：__init__ 里 SovereignRuntime 已经 load 过了，那时目标文件还不存在，
-        # _states 是空的。搬完必须再 load 一次，否则第一个实例带着空状态跑，
-        # terminate 时 save() 会把刚复制来的文件覆盖成 {}，会话就永久丢了。
-        def _needs_seed(dst: Path) -> bool:
-            """目标不存在、或者存在但是空壳，都得从旧的补一次。
-            只判 exists 会漏掉「上一次被空状态覆盖过」这种情况。"""
-            if not dst.exists():
-                return True
-            try:
-                if dst.suffix == ".json":
-                    return not json.loads(dst.read_text(encoding="utf-8"))
-                return dst.stat().st_size == 0
-            except (OSError, ValueError):
-                return True
-
-        _moved = False
-        for _src, _dst in ((_LEGACY_ADJ, ADJ_LOG), (_LEGACY_STATE, STATE_PATH)):
-            if _src.exists() and _needs_seed(_dst):
-                try:
-                    shutil.copy2(_src, _dst)
-                    _moved = True
-                except OSError:
-                    pass
-        if _moved:
-            self.rt._load()
         self._last_thread: dict = {}
         self._tick_task = None
         # umo → 已写进去的 plugin_set 签名。避免每条消息都读一遍宿主库。
@@ -447,7 +433,8 @@ class SovereignCore:
             if provider_id:
                 generate = self.context.llm_generate
             else:
-                prov = self.context.get_using_provider(umo) or self.context.get_using_provider()
+                # The host already applies its defaults inside the current UMO.
+                prov = self.context.get_using_provider(umo)
                 generate = prov.text_chat
         except Exception:
             return None
@@ -913,7 +900,7 @@ class SovereignCore:
         """
         day = time.strftime("%Y-%m-%d")
         try:
-            st = ADJ_LOG.stat()
+            st = self._adj_log.stat()
             sig = (st.st_mtime_ns, st.st_size)
         except OSError:
             sig = (0, 0)
@@ -922,7 +909,7 @@ class SovereignCore:
         if hit is not None and hit[0] == key:
             return hit[1]
         try:
-            raw = ADJ_LOG.read_text(encoding="utf-8", errors="replace")
+            raw = self._adj_log.read_text(encoding="utf-8", errors="replace")
         except OSError:
             raw = ""
         data = parse(raw, day)
@@ -1863,13 +1850,13 @@ class SovereignCore:
     def _save_prompt_snapshot(self, event, umo, zones, persona: str = "") -> None:
         if not self.cfg.get("prompt_snapshot") or getattr(self, "_closing", False):
             return
-        prompt_audit.prepare(PLUGIN_DIR, self.cfg, event, umo, self._trace(event), zones, persona,
+        prompt_audit.prepare(self._runtime_dir, self.cfg, event, umo, self._trace(event), zones, persona,
                              writer=getattr(self, "_snapshot_writer", None))
 
     def _advance_prompt_snapshot(self, event, status, request=None) -> None:
         if not self.cfg.get("prompt_snapshot") or self._closing:
             return
-        prompt_audit.advance(PLUGIN_DIR, event, self._trace(event), status, request,
+        prompt_audit.advance(self._runtime_dir, event, self._trace(event), status, request,
                              writer=self._snapshot_writer, cfg=self.cfg)
 
     async def flush_prompt_snapshots(self) -> dict[str, int]:
@@ -1882,7 +1869,7 @@ class SovereignCore:
     def _prompt_snapshots(self) -> dict:
         if not self.cfg.get("prompt_snapshot") or self._closing:
             return {}
-        directory = PLUGIN_DIR / "prompt_snapshots"
+        directory = self._runtime_dir / "prompt_snapshots"
         try:
             sig = (directory.stat().st_mtime_ns, self.cfg.get("prompt_snapshot_keep"),
                    self._snapshot_writer.written)
@@ -1891,7 +1878,7 @@ class SovereignCore:
         hit = self._view_cache.get("snapshots")
         if hit is not None and hit[0] == sig:
             return hit[1]
-        data = prompt_audit.read(PLUGIN_DIR, self.cfg)
+        data = prompt_audit.read(self._runtime_dir, self.cfg)
         if self.cfg.get("prompt_snapshot") and not self._closing:
             self._view_cache["snapshots"] = (sig, data)
         return data
@@ -1933,12 +1920,14 @@ class SovereignCore:
             )
         )
 
-    async def _plain_call(self, umo, budget, role, system, prompt):
+    async def _plain_call(self, umo, budget, role, system, prompt, *, current=None):
         """No host turn or tool permissions for proactive speech and previews."""
         from .host_safety import apply_plain_safety
 
         pid = str(self.cfg.get("logic_provider_id") or "").strip() if role == "logic" else ""
         pid = pid or await self.context.get_current_chat_provider_id(umo)
+        if not isinstance(pid, str) or not pid.strip():
+            raise RuntimeError("no_chat_provider")
         settings = dict(self.context.get_config(umo=umo))
         settings["provider_settings"] = dict(settings.get("provider_settings") or {})
         req = ProviderRequest(system_prompt=system)
@@ -1948,6 +1937,8 @@ class SovereignCore:
         if role == "language":
             options["max_tokens"] = int(self.cfg.get("reply_max_tokens") or 320)
         def invoke_plain():
+            if current is not None and not current():
+                raise RuntimeError("stale_logic")
             if not ingress.current(self, umo) or not turn_authority.stage_current(self, budget):
                 raise RuntimeError("stale_preview")
             mark_dispatch()
@@ -2400,15 +2391,15 @@ class SovereignCore:
         try:
             self._writes_since_roll += 1
             if self._writes_since_roll % 64 == 0:
-                if ADJ_LOG.exists() and ADJ_LOG.stat().st_size > 2 * 1024 * 1024:
-                    backup = ADJ_LOG.with_suffix(".log.1")
+                if self._adj_log.exists() and self._adj_log.stat().st_size > 2 * 1024 * 1024:
+                    backup = self._adj_log.with_suffix(".log.1")
                     try:
                         if backup.exists():
                             backup.unlink()
-                        ADJ_LOG.rename(backup)
+                        self._adj_log.rename(backup)
                     except OSError:
                         pass
-            with ADJ_LOG.open("a", encoding="utf-8") as handle:
+            with self._adj_log.open("a", encoding="utf-8") as handle:
                 handle.write(line + "\n")
         except OSError:
             pass
@@ -2699,8 +2690,12 @@ class SovereignCore:
             f"观测 {self.seen} 条｜裁决会说 {self.said} 条"
             f"｜planner {self.planned} 次（降级 {self.planner_degraded}）"
             f"｜累积发言 {state.spoken_count} 次",
-            f"账本 {ADJ_LOG.name}",
+            f"账本 {self._adj_log.name}",
         ]
+        if self.rt.storage_error == "read":
+            lines.append("状态文件无法读取，已暂停覆盖。请备份并修复后重载插件。")
+        elif self.rt.storage_error == "write":
+            lines.append("最近一次状态保存失败，请检查数据目录的写入权限和可用空间。")
         yield event.plain_result("\n".join(lines))
 
     async def _cmd_switch(self, event: AstrMessageEvent, mode: str = ""):
@@ -2774,7 +2769,7 @@ class SovereignCore:
         """看当天的彩排：它在哪条消息下、本来会说什么。"""
         today = time.strftime("%Y-%m-%d")
         try:
-            raw = ADJ_LOG.read_text(encoding="utf-8", errors="replace")
+            raw = self._adj_log.read_text(encoding="utf-8", errors="replace")
         except OSError:
             yield event.plain_result("还没有账本。")
             return

@@ -22,6 +22,7 @@ class TurnBudget:
     """All claims are synchronous on the host event loop. Failed calls stay spent."""
 
     umo: str
+    account: tuple[str, str] | None = field(default=None, init=False, repr=False, compare=False)
     calls: list[str] = field(default_factory=list)
     entered: bool = False
     flush_claimed: bool = field(default=False, init=False, repr=False)
@@ -131,9 +132,25 @@ class TurnBudget:
         self.language_ticket = (trace, started)
 
 
+def event_account(event):
+    """Bind both the SDK account and the raw account without retaining the event."""
+    msg = getattr(event, "message_obj", None)
+    raw = str(getattr(msg, "self_id", "") or "")
+    getter = getattr(event, "get_self_id", None)
+    try:
+        return (raw, str(getter() or "") if callable(getter) else raw)
+    except Exception:
+        return (raw, "")
+
+
 def attached(event) -> TurnBudget | None:
     turn = getattr(event, "_sovereign_budget", None)
     if isinstance(turn, TurnBudget) and turn.umo == getattr(event, "unified_msg_origin", None):
+        if turn.account is not None and event_account(event) != turn.account:
+            turn.closed = True
+            turn.media = None
+            turn.panel.hidden = True
+            return None
         return turn
     return None
 
@@ -172,6 +189,7 @@ class TurnRegistry:
                 or hasattr(event, "_sovereign_budget") or getattr(event, "_sovereign_budget_bound", False)):
             return TurnBudget(umo, closed=True)
         turn = TurnBudget(umo)
+        turn.account = event_account(event)
         msg = getattr(event, "message_obj", None)
         mid = str(getattr(event, "message_id", "") or getattr(msg, "message_id", "") or "")
         if mid:

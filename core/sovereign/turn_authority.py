@@ -6,7 +6,7 @@ import copy
 from hashlib import sha256
 from types import SimpleNamespace
 
-from .budget import BudgetExhausted, attached
+from .budget import BudgetExhausted, attached, event_account
 from .persona_split import FIELD_KEYS, MAX_FIELD_CHARS
 
 
@@ -89,7 +89,7 @@ def stage_current(core, budget):
 
 
 def language_seal(event, zones):
-    return _stamp((event.unified_msg_origin, event.get_sender_id(),
+    return _stamp((event.unified_msg_origin, event_account(event), event.get_sender_id(),
                    getattr(getattr(event, "message_obj", None), "message_id", None),
                    *(zones.get(k) for k in ("system_prompt", "prompt", "idea", "wording", "language_only"))))
 

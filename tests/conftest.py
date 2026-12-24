@@ -58,6 +58,16 @@ def isolated_sovereign_ledger(tmp_path, monkeypatch):
     """
     from astrbot_plugin_sovereign.core.sovereign import runtime as rt
 
+    # Instantiated hosts use AstrBot's persistent data directory. A saved
+    # cooldown must never carry over to an unrelated test or a real install.
+    from astrbot_plugin_sovereign import main as plugin_main
+
+    def isolated_root(_legacy):
+        root = tmp_path / "host-data"
+        root.mkdir(exist_ok=True)
+        return root
+
+    monkeypatch.setattr(plugin_main, "resolve_data_root", isolated_root)
     monkeypatch.setattr(rt, "STATE_PATH", tmp_path / "sovereign_state.json")
     monkeypatch.setattr(rt, "ADJ_LOG", tmp_path / "adj.log")
 

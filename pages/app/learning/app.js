@@ -29,6 +29,8 @@ let expressionSessions = null, expressionPersonas = {};
 const expressionGroups = new Map();
 let memberQuery = '', memberPage = 1, memberTotal = 0;
 let sessions = [];
+let allGroupsSelected = false;
+const FIRST_JARGON = '群内正常对话后，用 /纠正黑话 词语 释义 提交新词。在「全部待决」查看进度，批准后用 /群黑话 词语 查询。';
 let refreshing = false, stopped = false;
 const batchSel = new Map();
 let reviewGroups = [], groupIdx = -1, groupPage = 1, groupTotal = 0;
@@ -58,6 +60,16 @@ function valuePreview(value, max = 160) {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
+function inactiveScope() {
+  return Boolean(scope) && !sessions.includes(scope);
+}
+
+function scopeHint() {
+  if (!sessions.length) return msg('暂无生效群聊。请在「对话主控」确认目标群已接管，在群内正常对话一次，再点「立即刷新」。');
+  if (inactiveScope()) return msg('当前群聊未生效。请检查接管范围后刷新，或选择已生效的群聊。');
+  return msg('请先选择群聊。');
+}
+
 function fillScopeSelect() {
   const select = el('scopeSelect');
   const options = ['<option value="">全部群聊</option>'];
@@ -74,8 +86,7 @@ function renderOverview(data) {
   expressionSessions = Array.isArray(data.expression_style?.sessions) ? data.expression_style.sessions : null;
   expressionPersonas = data.expression_style?.personas || {};
   sessions = Array.isArray(data.sessions) ? data.sessions.map(String) : [];
-  if (scope && !sessions.includes(scope) && sessions.length && !incomingScope.has('umo')) scope = sessions[0];
-  if (!scope && sessions.length) scope = sessions[0];
+  if (!scope && sessions.length && !allGroupsSelected) scope = sessions[0];
   fillScopeSelect();
   const q = data.queue_summary || {};
   const counts = data.proposal_counts || {};
@@ -104,7 +115,9 @@ function renderQueue(data) {
   queuePage = Number(data.page) || 1; queueTotal = Number(data.total) || 0;
   const pageSize = Number(data.page_size) || 50;
   if (!items.length) {
-    box.innerHTML = `<li>${escapeHtml(view === 'ready' ? msg('没有可审提案。') : msg('该视图下没有提案。'))}</li>`;
+    const empty = !sessions.length || inactiveScope() ? scopeHint()
+      : view === 'ready' ? msg('没有可审提案。等待初审的提案可在「全部待决」查看。') : msg('该视图下没有提案。');
+    box.innerHTML = `<li>${escapeHtml(empty)}</li>`;
   } else {
     box.innerHTML = items.map((p) => {
       const head = `${catLabel(p.category)}${p.key ? ` · ${p.key}` : ''}`;
@@ -138,12 +151,14 @@ function renderQueue(data) {
   setText(el('queuePageInfo'), msg('第 {0} 页 · 共 {1} 条', queuePage, queueTotal));
   el('queuePrev').disabled = queuePage <= 1;
   el('queueNext').disabled = queuePage * pageSize >= queueTotal;
-  el('btnArchiveStale').disabled = !scope;
+  el('btnArchiveStale').disabled = !scope || inactiveScope();
 }
 
 async function loadQueue() {
+  if (inactiveScope()) { renderQueue({}); return; }
+  const selectedScope = scope;
   const data = await apiPost('learning/review_queue', { scope, view, query, page: queuePage });
-  if (stopped) return;
+  if (stopped || selectedScope !== scope) return;
   renderQueue(data);
 }
 
@@ -191,8 +206,8 @@ async function loadLibrary(page = 1) {
     expressionGroups.clear();
     box.innerHTML = '';
   }
-  if (!scope) {
-    setText(el('libraryStatus'), msg('请先选择群聊。'));
+  if (!scope || inactiveScope()) {
+    setText(el('libraryStatus'), scopeHint());
     return;
   }
   more.disabled = true;
@@ -208,7 +223,7 @@ async function loadLibrary(page = 1) {
       return;
     }
     if (!entries.length) {
-      box.innerHTML = `<li>${escapeHtml(libTab === 'jargon' ? msg('本群还没有已批准的黑话。') : msg('本群还没有好感记录。'))}</li>`;
+      box.innerHTML = `<li>${escapeHtml(libTab === 'jargon' ? msg('本群还没有已批准的黑话。') + msg(FIRST_JARGON) : msg('本群还没有好感记录。'))}</li>`;
     } else {
       box.innerHTML = entries.map((e) => {
         const who = e.member ? ` · ${e.member}` : '';
@@ -246,19 +261,21 @@ function renderMembers(data) {
 }
 
 async function loadMembers() {
+  const selectedScope = scope;
   const box = el('memberList');
-  if (!scope) {
+  if (!scope || inactiveScope()) {
     box.innerHTML = '';
-    setText(el('memberStatus'), msg('请先选择群聊。'));
+    setText(el('memberStatus'), scopeHint());
     return;
   }
   setText(el('memberStatus'), msg('正在读取…'));
   try {
     const data = await apiPost('learning/members', { scope, query: memberQuery, page: memberPage });
-    if (stopped) return;
+    if (stopped || selectedScope !== scope) return;
     renderMembers(data);
     setText(el('memberStatus'), '');
   } catch (error) {
+    if (stopped || selectedScope !== scope) return;
     box.innerHTML = '';
     setText(el('memberStatus'), friendlyError(error, msg('读取失败，请重试。')));
   }
@@ -306,6 +323,7 @@ async function refresh() {
   if (refreshing || stopped) return;
   refreshing = true;
   el('refresh').disabled = true;
+  el('scopeSelect').disabled = true;
   batchSel.clear();
   try {
     const data = await apiGet('learning/overview');
@@ -320,7 +338,11 @@ async function refresh() {
   } catch (error) {
     setText(el('status'), friendlyError(error, msg('读取失败，请重试。')));
     el('status').dataset.error = 'true';
-  } finally { refreshing = false; el('refresh').disabled = false; }
+  } finally {
+    refreshing = false;
+    el('refresh').disabled = false;
+    el('scopeSelect').disabled = false;
+  }
 }
 
 async function proposalOp(btn, action) {
@@ -386,17 +408,19 @@ el('queueQuery').addEventListener('keydown', (event) => {
 });
 el('scopeSelect').addEventListener('change', () => {
   scope = el('scopeSelect').value;
+  allGroupsSelected = !scope;
   el('libraryList').innerHTML = '';
   el('btnMoreExpressions').hidden = true;
   setText(el('libraryStatus'), '');
-  if (refreshing) void loadLibrary();
+  el('queueList').replaceChildren();
+  setText(el('queueStatus'), '');
   window.DynamicsUI?.setSharedScope?.(scope, { emit: false, syncUrl: false });
   queuePage = 1; memberPage = 1; usagePage = 1;
   historyPage = 1; wbPage = 1; jargonPage = 1;
   jargonEntries = []; jargonEntry = null;
   el('jargonEntrySelect').innerHTML = '';
-  el('jargonCurrent').hidden = true;
-  el('jargonMeaning').value = '';
+  selectJargonEntry(-1);
+  setText(el('jargonStatus'), '');
   el('historyList').innerHTML = '';
   setText(el('historyPageInfo'), '');
   el('analyzePersona').value = '';
@@ -495,6 +519,7 @@ function jobButton(id, action, label) {
 
 async function loadJobs() {
   const box = el('batchJobList');
+  if (inactiveScope()) { setText(box, scopeHint()); return; }
   try {
     const data = await apiPost('learning/review_batch_jobs', scope ? { scope } : {});
     if (stopped) return;
@@ -919,7 +944,7 @@ function fillAnalyzePersonas() {
   el('analyzePersonaOptions').innerHTML = list.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(personaLabels[p] || shortId(p))}</option>`).join('');
   const input = el('analyzePersona');
   if (!input.value.trim() && list.length) input.value = list[0];
-  el('btnAnalyze').disabled = !scope;
+  el('btnAnalyze').disabled = !scope || inactiveScope();
 }
 
 el('btnAnalyze').addEventListener('click', () => {
@@ -945,16 +970,18 @@ el('btnAnalyze').addEventListener('click', () => {
 async function loadJargonEntries() {
   const select = el('jargonEntrySelect');
   const note = el('jargonStatus');
-  if (!scope) {
-    select.innerHTML = ''; jargonEntries = []; jargonEntry = null;
-    el('jargonCurrent').hidden = true;
-    setText(note, msg('请先选择群聊。'));
+  const selectedScope = scope;
+  el('btnJargonPropose').disabled = true;
+  if (!scope || inactiveScope()) {
+    select.innerHTML = ''; jargonEntries = [];
+    selectJargonEntry(-1);
+    setText(note, scopeHint());
     return;
   }
   setText(note, msg('正在读取本群黑话…'));
   try {
     const data = await apiPost('learning/entries', { scope, category: 'jargon', state: 'active', page: jargonPage });
-    if (stopped) return;
+    if (stopped || selectedScope !== scope) return;
     jargonEntries = Array.isArray(data.entries) ? data.entries : [];
     jargonPage = Number(data.page) || 1; jargonTotal = Number(data.total) || 0;
     const pageSize = Number(data.page_size) || 25;
@@ -964,16 +991,18 @@ async function loadJargonEntries() {
     el('jargonEntryPrev').disabled = jargonPage <= 1;
     el('jargonEntryNext').disabled = jargonPage * pageSize >= jargonTotal;
     selectJargonEntry(jargonEntries.length ? 0 : -1);
-    setText(note, msg('共 {0} 条生效黑话。', jargonTotal));
+    setText(note, jargonTotal ? msg('共 {0} 条生效黑话。', jargonTotal) : msg(FIRST_JARGON));
   } catch (error) {
-    select.innerHTML = ''; jargonEntries = []; jargonEntry = null;
-    el('jargonCurrent').hidden = true;
+    if (stopped || selectedScope !== scope) return;
+    select.innerHTML = ''; jargonEntries = [];
+    selectJargonEntry(-1);
     setText(note, friendlyError(error, msg('读取失败，请重试。')));
   }
 }
 
 function selectJargonEntry(idx) {
   jargonEntry = idx >= 0 && jargonEntries[idx] ? jargonEntries[idx] : null;
+  el('btnJargonPropose').disabled = !jargonEntry;
   const pre = el('jargonCurrent');
   if (!jargonEntry) { pre.hidden = true; el('jargonMeaning').value = ''; return; }
   pre.hidden = false;
@@ -1012,7 +1041,7 @@ el('jargonForm').addEventListener('submit', (event) => {
       await loadJargonEntries();
     } catch (error) {
       setText(note, friendlyError(error, msg('提交失败，请刷新后重试。')));
-    } finally { el('btnJargonPropose').disabled = false; }
+    } finally { el('btnJargonPropose').disabled = !jargonEntry; }
   })();
 });
 
@@ -1114,7 +1143,7 @@ el('historyNext').addEventListener('click', () => { historyPage += 1; void loadH
 // ---- 危险区：清空本群（purge 必须 confirm_scope === scope 强确认） ----
 function syncPurgeButton() {
   const input = el('purgeConfirm');
-  el('btnPurge').disabled = !scope || input.value.trim() !== scope;
+  el('btnPurge').disabled = !scope || inactiveScope() || input.value.trim() !== scope;
 }
 
 function updatePurgeScope() {
@@ -1124,7 +1153,7 @@ function updatePurgeScope() {
     el('purgeConfirm').value = '';
     setText(el('purgeStatus'), scope ? msg('逐字输入完整会话标识后才能清空；操作不可逆。') : msg('请先选择群聊。'));
   }
-  el('purgeConfirm').disabled = !scope;
+  el('purgeConfirm').disabled = !scope || inactiveScope();
   syncPurgeButton();
 }
 
@@ -1145,7 +1174,7 @@ el('btnPurge').addEventListener('click', () => {
       queuePage = 1; memberPage = 1; usagePage = 1; historyPage = 1; wbPage = 1; jargonPage = 1;
       jargonEntries = []; jargonEntry = null;
       el('jargonEntrySelect').innerHTML = '';
-      el('jargonCurrent').hidden = true;
+      selectJargonEntry(-1);
       el('historyList').innerHTML = '';
       await refresh();
     } catch (error) {

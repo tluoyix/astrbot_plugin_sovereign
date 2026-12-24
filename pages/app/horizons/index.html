@@ -33,6 +33,7 @@
       <section class="wire-card" aria-labelledby="hzSourcesTitle">
       <h2 id="hzSourcesTitle" data-series-text="信息源">信息源</h2>
       <p class="section-copy" data-series-text="订阅源按角色隔离。添加 feed 订阅后由后台定时拉取，也可立即拉取一次。">订阅源按角色隔离。添加 feed 订阅后由后台定时拉取，也可立即拉取一次。</p>
+      <p class="section-copy" data-series-text="已启用见闻的群聊可用 /安利 推荐内容，用 /共读进度 查询进度，或用 /见闻退订、/见闻恢复 管理分享。">已启用见闻的群聊可用 /安利 推荐内容，用 /共读进度 查询进度，或用 /见闻退订、/见闻恢复 管理分享。</p>
       <form id="sourceForm" class="hz-feed-form">
         <select id="sourceKind" aria-label="信息源类型" data-series-aria-label="信息源类型">
           <option value="feed">feed 订阅</option>
@@ -65,7 +66,11 @@
           <input id="ebookUrl" type="url" placeholder="电子书页面 URL" aria-label="电子书 URL" data-series-aria-label="电子书 URL">
           <input id="ebookTitle" type="text" placeholder="书名（可留空）" aria-label="书名" data-series-aria-label="书名">
         </span>
-        <button type="submit" id="btnAddSource" data-series-text="添加信息源">添加信息源</button>
+        <span id="manualFields" class="hz-field-group" hidden>
+          <input id="manualTitle" type="text" maxlength="160" placeholder="剪报标题（可留空）" aria-label="剪报标题" data-series-aria-label="剪报标题">
+          <textarea id="manualText" rows="4" maxlength="4000" required placeholder="粘贴剪报正文，最多 4000 字" aria-label="剪报正文" data-series-aria-label="剪报正文"></textarea>
+        </span>
+        <button type="submit" id="btnAddSource">添加信息源</button>
       </form>
       <p id="feedStatus" class="ops-note" role="status" aria-live="polite"></p>
       <ul id="sourceList" class="records"></ul>

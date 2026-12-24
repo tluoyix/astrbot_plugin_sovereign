@@ -917,7 +917,11 @@ class NarrativeCoordinator:
         """Resolve one capability, with an optional failure reason for the caller."""
         scope = _READ_SCOPE.get()
         started = time.monotonic() if scope is not None else None
+        if not self._permitted_call(provider, args):
+            return None
         result = await self._coalesced_call(provider, method, *args, timeout=timeout)
+        if not self._permitted_call(provider, args):
+            return None
         if not isinstance(result, _RpcFailure):
             return result
         # A shared task carries the creator's context. Report each waiter's
@@ -1025,6 +1029,15 @@ class NarrativeCoordinator:
             return None
         return (str(value.get("scope_key", "")), revision)
 
+    def _permitted_call(self, provider, args):
+        allowed = getattr(self.plugin.integrations, "allows_notification", None)
+        if not callable(allowed) or provider != "livingmemory":
+            return True
+        target = args[0] if args else None
+        if isinstance(target, list):
+            target = target[0].get("scope") if len(target) == 1 and isinstance(target[0], dict) else None
+        return allowed(provider, target)
+
     async def _call(self, provider, method, *args, timeout=None):
         """Use only live public methods, dropping results from unloaded instances.
 
@@ -1038,6 +1051,8 @@ class NarrativeCoordinator:
             A versioned object, or an internal failure reason for each waiter.
         """
         registry = self.plugin.integrations
+        if not self._permitted_call(provider, args):
+            return _RpcFailure("scope_changed")
         instance = registry.narrative_provider(provider)
         fn = getattr(instance, method, None)
         if not callable(fn):
@@ -1112,6 +1127,9 @@ class NarrativeCoordinator:
         if not all(isinstance(value, str) and value for value in scope4.values()):
             return False
         registry = getattr(self.plugin, "integrations", None)
+        allowed = getattr(registry, "allows_notification", None)
+        if callable(allowed) and not allowed("livingmemory", scope4):
+            return False
         service = registry.narrative_provider("livingmemory") if registry is not None else None
         reader = getattr(service, "peek_evidence_revision", None)
         if not callable(reader):

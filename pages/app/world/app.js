@@ -274,7 +274,11 @@ async function scheduleOp(body, noteEl, okText) {
     await apiPost('world/schedule', pidParams(body), { timeoutMs: 30000 });
     setText(noteEl, msg(okText));
     await refresh();
-  } catch (error) { setText(noteEl, friendlyError(error, msg('操作失败，请重试。'))); }
+    return true;
+  } catch (error) {
+    setText(noteEl, friendlyError(error, msg('操作失败，请重试。')));
+    return false;
+  }
 }
 
 el('btnTick').addEventListener('click', () => {
@@ -288,7 +292,7 @@ el('scheduleForm').addEventListener('submit', (event) => {
   const start_label = el('schedStart').value || '09:00';
   const end_label = el('schedEnd').value || '10:00';
   void scheduleOp({ action: 'upsert', item: { activity, start_label, end_label } }, el('scheduleStatus'), '已新增日程。')
-    .then(() => { el('schedActivity').value = ''; });
+    .then((ok) => { if (ok && el('schedActivity').value.trim() === activity) el('schedActivity').value = ''; });
 });
 
 el('scheduleList').addEventListener('click', (event) => {
