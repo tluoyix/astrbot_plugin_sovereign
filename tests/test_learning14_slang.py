@@ -1,7 +1,7 @@
 import pytest
 
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.contract import candidate
-from .test_expression_sources import SCOPE, group  # noqa: F401
+from .test_expression_sources import SCOPE, group as group
 from .test_learning13_slang import book
 
 

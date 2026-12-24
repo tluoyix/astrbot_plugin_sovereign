@@ -13,10 +13,10 @@ from astrbot_plugin_sovereign.core.sovereign import budget, inject_guard, panel_
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.contract import PERSONALITY_POLICY, encode
 from astrbot_plugin_sovereign.main import SovereignPlugin
 from astrbot_plugin_sovereign.tests.test_sovereign_budget import (
-    CONFLICT, _enter, _finish, core, sdk,  # noqa: F401
+    CONFLICT, _enter, _finish, core as core, sdk as sdk,
 )
 from astrbot_plugin_sovereign.tests.test_sovereign_four_model import (
-    test_sdk_executes_only_requested_tools as run_world, turn,  # noqa: F401
+    test_sdk_executes_only_requested_tools as run_world, turn as turn,
 )
 
 A = "demo:GroupMessage:100"

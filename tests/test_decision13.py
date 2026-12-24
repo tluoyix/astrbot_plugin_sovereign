@@ -1,6 +1,4 @@
 """Shared admission and optional context reviews must not duplicate intent calls."""
-import asyncio
-from unittest.mock import AsyncMock
 
 import pytest
 
@@ -9,7 +7,7 @@ from astrbot_plugin_sovereign.core.admission import persona_floor
 from astrbot_plugin_sovereign.core.jev_decision import decision_from_answers
 from .test_budget12_transport import shared
 from .test_setup_wizard_api import _MinimalContext, _FakeChatProvider
-from .test_jev_decision_layer import jev_plugin, answers, flush, drain
+from .test_jev_decision_layer import jev_plugin as jev_plugin, answers, flush, drain
 from .test_context_completion import option
 from .test_plugin_lifecycle import MockEvent, At
 from .test_jev_decision import turn, answers as sample

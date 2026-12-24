@@ -9,7 +9,7 @@ import pytest
 from astrbot_plugin_sovereign.core.arbiter import ArbitrationResult
 from astrbot_plugin_sovereign.core.platform_bridge import parse_group_event
 from astrbot_plugin_sovereign.core.time_service import VirtualClock
-from .test_peer_precheck import SELF, event, setup
+from .test_peer_precheck import SELF, event, setup as setup
 
 
 class Barrier:

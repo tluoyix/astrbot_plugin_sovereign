@@ -1,5 +1,4 @@
 import asyncio
-import copy
 from types import SimpleNamespace as NS
 
 import pytest

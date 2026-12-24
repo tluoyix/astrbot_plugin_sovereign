@@ -8,9 +8,9 @@ import pytest
 
 from astrbot_plugin_sovereign.core.sovereign.ledger import Ledger
 from astrbot_plugin_sovereign.core.sovereign.turn_reads import TurnReads
-from .test_sovereign_budget import CONFLICT, _finish, core, sdk  # noqa: F401
+from .test_sovereign_budget import CONFLICT, _finish, core as core, sdk as sdk
 from .test_sovereign_jev_merge import (
-    UMO, _Event, _ModelContext, _crowd, _full_energy, _run, _spy_exit, build,
+    UMO, _Event, _ModelContext, _crowd, _full_energy, _run, _spy_exit, build as build,
 )
 
 

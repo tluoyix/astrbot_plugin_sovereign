@@ -10,7 +10,7 @@ import pytest
 
 from astrbot_plugin_sovereign.core.sovereign import budget, tool_media as tm
 from astrbot_plugin_sovereign.core.native_delivery import NativeDeliveryGuard
-from .test_sovereign_budget import core, sdk, _enter, _finish, BRIEF, TOOL
+from .test_sovereign_budget import core as core, sdk as sdk, _enter, _finish, BRIEF, TOOL
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==")
 WAV = b"RIFF" + b"\0" * 4 + b"WAVEfmt " + b"\0" * 20 + b"data" + b"\0" * 4

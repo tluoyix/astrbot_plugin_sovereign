@@ -12,7 +12,7 @@ from astrbot_plugin_sovereign.core.integrations import dynamics_learning
 from astrbot_plugin_sovereign.core.platform_bridge import parse_group_event
 from astrbot_plugin_sovereign.core.sovereign.budget import attached
 from .test_member_stop import _stop_event
-from .test_peer_precheck import ACTOR, OTHER, SELF, UMO, event, setup
+from .test_peer_precheck import ACTOR, OTHER, SELF, UMO, event, setup as setup
 
 
 @pytest.mark.asyncio

@@ -9,8 +9,8 @@ from astrbot_plugin_sovereign.core.agent_bridge import _order_request_tools
 from astrbot_plugin_sovereign.core.prompt_policy import DEFAULT_REPLY_PROMPT, RC23_DEFAULT_REPLY_PROMPT
 from astrbot_plugin_sovereign.core.sovereign import logic
 from astrbot_plugin_sovereign.core.sovereign.guidance import language_text, ownership, partition
-from .test_sovereign_four_model import BRIEF, turn
-from .test_p4_receipt import rig, bind, verify
+from .test_sovereign_four_model import BRIEF, turn as turn
+from .test_p4_receipt import rig as rig, bind, verify
 from .test_plugin_lifecycle import _plugin
 
 

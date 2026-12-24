@@ -4,7 +4,7 @@ import pytest
 
 from astrbot_plugin_sovereign.core.integrations import dynamics_learning as bridge
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.history_preview import preview_expression_history
-from .test_expression_sources import SCOPE, approved_style, collect, group, message  # noqa: F401
+from .test_expression_sources import SCOPE, approved_style, collect, group as group, message
 from .test_learning13_sources import linked
 
 

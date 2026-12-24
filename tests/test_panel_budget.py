@@ -13,7 +13,7 @@ from astrbot_plugin_sovereign.core.sovereign import budget, panel_budget as pane
 from astrbot_plugin_sovereign.main import SovereignPlugin
 from .test_peer_models import provider_for, rank_messages, row
 from .test_plugin_lifecycle import _plugin
-from .test_sovereign_budget import CONFLICT, _enter, core, sdk  # noqa: F401
+from .test_sovereign_budget import CONFLICT, _enter, core as core, sdk as sdk
 
 
 def read(core, event, *, current=False):

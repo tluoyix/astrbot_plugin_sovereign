@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import inspect
-import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from astrbot.api import logger
+
 from .slots import SlotRegistry
 from .types import SDK_API_VERSION, ApiRoute, CapabilityInfo, TabSpec
-
-logger = logging.getLogger("sovereign.sdk.panel")
 
 
 class PanelRouter:

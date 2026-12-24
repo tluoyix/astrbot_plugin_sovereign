@@ -6,7 +6,7 @@ import pytest
 from astrbot.core.message.message_event_result import ResultContentType
 from astrbot_plugin_sovereign.core.platform_bridge import SendResult
 from astrbot_plugin_sovereign.core.sovereign.tool_exec import recall_text
-from .test_p4_receipt import rig, bind, verify, NativeEvent
+from .test_p4_receipt import rig as rig, bind, verify, NativeEvent
 
 
 def recall(rt, mid):

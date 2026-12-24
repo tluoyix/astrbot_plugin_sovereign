@@ -13,7 +13,6 @@ import pytest
 from astrbot_plugin_sovereign.main import SovereignPlugin
 from astrbot_plugin_sovereign.core import horizons_bilibili_api as b, persona_inject_api as px, web_api as web
 from astrbot_plugin_sovereign.core.config import parse_runtime_config
-from astrbot_plugin_sovereign.core.config_panel import ConfigPanel
 from astrbot_plugin_sovereign.core.config_commit import revision
 from astrbot_plugin_sovereign.core.config_contract import topic_projection
 from astrbot_plugin_sovereign.core.sovereign import runtime
@@ -152,10 +151,10 @@ async def test_atomic_scope_and_lifecycle(host):
         key = f"unit:GroupMessage:{group}"
         host._get_or_create_runtime(key, group_id=group, umo=key, bot_id="bot")
     core = host.sovereign
-    l, h, w = core.internal_learning, core.internal_horizons, core.internal_world
-    l.engine = NS(config=copy.deepcopy(l.config), expressions=NS(manual=[]), scope_generations={})
-    h.engine = NS(config=dict(h.config))
-    w.world = NS(config=dict(w.config), config_service=NS(_base=dict(w.config)))
+    learning, horizons, world = core.internal_learning, core.internal_horizons, core.internal_world
+    learning.engine = NS(config=copy.deepcopy(learning.config), expressions=NS(manual=[]), scope_generations={})
+    horizons.engine = NS(config=dict(horizons.config))
+    world.world = NS(config=dict(world.config), config_service=NS(_base=dict(world.config)))
     core._persona_cache = "old"
     saved = await host.save_config_values({
         "takeover_groups": ["200", "300", "400"], "exclude_groups": ["400"],
@@ -167,15 +166,15 @@ async def test_atomic_scope_and_lifecycle(host):
     assert not core._permitted("unit:GroupMessage:200") and core._permitted("unit:GroupMessage:300")
     assert not host.is_group_takeover_enabled("400") and not host.is_group_takeover_enabled("100")
     expected = ["unit:GroupMessage:200", "unit:GroupMessage:300"]
-    assert l.engine.config["sessions"] == l.config["sessions"] == h.engine.config["sessions"] == expected
-    assert l.engine.config["expression_sessions"] == expected[1:]
-    assert l.engine.expressions.manual and l.engine.scope_generations["unit:GroupMessage:100"] == 1
-    assert w.world.config["narrative_sessions"] == expected and w.world.config["persona_id"] == "new"
+    assert learning.engine.config["sessions"] == learning.config["sessions"] == horizons.engine.config["sessions"] == expected
+    assert learning.engine.config["expression_sessions"] == expected[1:]
+    assert learning.engine.expressions.manual and learning.engine.scope_generations["unit:GroupMessage:100"] == 1
+    assert world.world.config["narrative_sessions"] == expected and world.world.config["persona_id"] == "new"
     assert core._persona_cache is None
-    assert h.engine.config["bilibili_shared_cookie"] == SECRET
+    assert horizons.engine.config["bilibili_shared_cookie"] == SECRET
     await host.save_config_values({"takeover_groups": []})
-    assert h.engine.config["sessions_allowlist_empty"] and l.config["sessions_allowlist_empty"]
-    assert w.config["narrative_sessions"] == []
+    assert horizons.engine.config["sessions_allowlist_empty"] and learning.config["sessions_allowlist_empty"]
+    assert world.config["narrative_sessions"] == []
 
 
 @pytest.mark.asyncio

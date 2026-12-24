@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import logging
 import time
 from typing import Any
 
-from .types import BUILTIN_PROVIDER_ID, OFFICIAL_SLOTS, SlotCandidate, SlotHealth, SlotSpec
+from astrbot.api import logger
 
-logger = logging.getLogger("sovereign.sdk.slots")
+from .types import BUILTIN_PROVIDER_ID, OFFICIAL_SLOTS, SlotCandidate, SlotHealth, SlotSpec
 
 
 async def _call(handler: Any, args: tuple[Any, ...], kwargs: dict[str, Any], timeout: float) -> Any:

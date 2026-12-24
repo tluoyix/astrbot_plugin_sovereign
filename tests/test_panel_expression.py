@@ -13,9 +13,11 @@ from astrbot_plugin_sovereign.core.platform_bridge import SendResult
 from astrbot_plugin_sovereign.core.sovereign import logic, panel_expression as panel
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core import phrasing
 from astrbot_plugin_sovereign.main import SovereignPlugin
-from .test_expression_meaning import setup as expression_setup  # noqa: F401
+from . import test_expression_meaning
 from .test_expression_sources import Box, SCOPE, message, recall
 from .test_sovereign_chain_merge import _Event
+
+expression_setup = test_expression_meaning.setup
 
 
 def _snapshot(host, trace=None, scope=SCOPE):

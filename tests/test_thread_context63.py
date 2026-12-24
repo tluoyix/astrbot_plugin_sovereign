@@ -6,7 +6,7 @@ import pytest
 
 from astrbot_plugin_sovereign.core import peer_routing as peers, thread_context
 from astrbot_plugin_sovereign.core.sovereign import jev
-from .test_peer_precheck import setup, mode, run, event, ACTOR, OTHER, SELF
+from .test_peer_precheck import setup as setup, mode, run, event, ACTOR, OTHER, SELF
 from .test_peer_relations import msg, predict
 from .test_peer_routing import replay
 

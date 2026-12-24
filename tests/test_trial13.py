@@ -6,7 +6,7 @@ import pytest
 from astrbot_plugin_sovereign.core.group_memory import GroupMemoryNotebook
 from astrbot_plugin_sovereign.core.platform_bridge import SendResult
 from astrbot_plugin_sovereign.core.sovereign import slang_receipt
-from .test_p4_receipt import rig, bind
+from .test_p4_receipt import rig as rig, bind
 
 
 @pytest.mark.asyncio

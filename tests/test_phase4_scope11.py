@@ -2,7 +2,7 @@
 import asyncio
 import time
 from types import SimpleNamespace as NS
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -152,13 +152,20 @@ async def test_tick_requires_current_group_and_quiet_window(monkeypatch, case):
         if case != "empty":
             core._ledger.add(KEY, text="hello", message_id="post", is_self=case=="own",
                              ts=now-{"stale": 700, "too_fresh": 3}.get(case, 140))
-        if case == "dry": core.cfg["dry_run"] = True
-        if case == "stopped": core.cfg["tick_enabled"] = False
-        if case == "zero": core.cfg["tick_prior"] = 0.
-        if case == "silent": plugin.shadow_mode = True
-        if case == "outreach": plugin.natural_rhythm.note_outreach_sent(KEY)
-        if case == "recall": core._ledger.forget(KEY, "post")
-        if case == "cooldown": core.rt.state(KEY, now).last_spoke_ts = now
+        if case == "dry":
+            core.cfg["dry_run"] = True
+        if case == "stopped":
+            core.cfg["tick_enabled"] = False
+        if case == "zero":
+            core.cfg["tick_prior"] = 0.
+        if case == "silent":
+            plugin.shadow_mode = True
+        if case == "outreach":
+            plugin.natural_rhythm.note_outreach_sent(KEY)
+        if case == "recall":
+            core._ledger.forget(KEY, "post")
+        if case == "cooldown":
+            core.rt.state(KEY, now).last_spoke_ts = now
         if case in ("asleep", "zero_quota"):
             from dataclasses import replace
             plugin._runtime_config = replace(plugin._runtime_config, daily_rhythm_enabled=case=="asleep",
@@ -179,9 +186,12 @@ async def test_tick_revalidates_before_dispatch_and_charges_only_success(monkeyp
         core._ledger.add(KEY, text="hello", message_id="post", ts=now-140)
 
         async def generate(*args):
-            if case == "new_post": core._ledger.add(KEY, text="later", message_id="next")
-            if case == "new_epoch": runtime.epoch += 1
-            if case == "outreach": plugin.natural_rhythm.note_outreach_sent(KEY)
+            if case == "new_post":
+                core._ledger.add(KEY, text="later", message_id="next")
+            if case == "new_epoch":
+                runtime.epoch += 1
+            if case == "outreach":
+                plugin.natural_rhythm.note_outreach_sent(KEY)
             return NS(ok=True, bubbles=["hello back"])
 
         core._standalone_speech.side_effect = generate

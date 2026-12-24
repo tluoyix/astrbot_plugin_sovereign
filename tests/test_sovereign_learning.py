@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from astrbot_plugin_sovereign.core.integrations import dynamics_learning as dl
-from .test_expression_sources import SCOPE, group
+from .test_expression_sources import SCOPE, group as group
 
 
 def test_provider_prefers_internal(group):

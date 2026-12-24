@@ -13,7 +13,7 @@ from astrbot_plugin_sovereign.core.provider_budget import ProviderBudget, Provid
 from astrbot_plugin_sovereign.core.sovereign import budget, jev, jev_bridge
 from astrbot_plugin_sovereign.core.systemone.routing import RoutedSystemOneClient
 from astrbot_plugin_sovereign.core.systemone.usage_context import record_decision_usage
-from .test_sovereign_budget import core, sdk, _enter  # noqa: F401
+from .test_sovereign_budget import core as core, sdk as sdk, _enter
 from .test_sovereign_jev_merge import _Event, UMO, _ModelContext
 
 

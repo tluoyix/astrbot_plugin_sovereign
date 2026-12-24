@@ -37,7 +37,7 @@ def prepare_owned_input(
     media_understand: bool = False, context_images: tuple[Any, ...] = (),
     deferred_reply_media: Any = None, on_stage: Any = None,
 ) -> OwnedInput:
-    from astrbot.core.message.components import Plain
+    from astrbot.api.message_components import Plain
 
     if getattr(event, "_sovereign_strip_quote_media", False):
         media_understand = False

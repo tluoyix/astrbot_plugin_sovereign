@@ -2130,7 +2130,7 @@ class HorizonsSubsystem(Star):
         )
 
         # Channel A: Native inline video/mp4 (Gemini GenAI or OpenAI-compatible Gemini proxy)
-        if native_video_path and os.path.isfile(native_video_path):
+        if native_video_path and await asyncio.to_thread(os.path.isfile, native_video_path):
             if is_native_video_provider(provider, provider_id):
                 max_mb = max(
                     1, min(50, int(self.config.get("video_native_max_mb", 15) or 15))

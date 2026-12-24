@@ -1,6 +1,6 @@
 import pytest
 
-from .test_phase4_pages11 import install, browser, page_server  # noqa: F401
+from .test_phase4_pages11 import install, browser as browser, page_server as page_server
 
 
 @pytest.mark.parametrize("width", [390, 1280])

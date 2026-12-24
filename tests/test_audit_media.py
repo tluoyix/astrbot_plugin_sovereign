@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 import astrbot_plugin_sovereign.main as plugin
-from .test_peer_precheck import SELF, UMO, event, setup
+from .test_peer_precheck import SELF, UMO, event, setup as setup
 
 
 pytestmark = pytest.mark.asyncio

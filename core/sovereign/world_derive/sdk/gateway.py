@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import logging
 import math
 import time
 from collections.abc import Awaitable, Callable
@@ -12,7 +11,7 @@ from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-logger = logging.getLogger("sovereign.sdk.gateway")
+from astrbot.api import logger
 
 _CAPTURED_RAW_RESP: ContextVar[Any] = ContextVar("_dynamics_sdk_raw_resp", default=None)
 

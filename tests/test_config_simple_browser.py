@@ -1,7 +1,7 @@
 """Simple configuration is a view over the complete, preserved configuration."""
 import pytest
 
-from .test_ui_theme_browser import ROOT, browser as browser, page_server as page_server, setup
+from .test_ui_theme_browser import browser as browser, page_server as page_server, setup
 
 
 BASIC_KEYS = {

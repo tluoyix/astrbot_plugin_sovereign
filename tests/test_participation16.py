@@ -6,7 +6,7 @@ import pytest
 
 from astrbot_plugin_sovereign.core.config_panel import ConfigPanel
 from astrbot_plugin_sovereign.core.sovereign import panel_budget, jev_bridge, participation
-from .test_sovereign_jev_merge import build, _Event, _ModelContext, _run, _crowd, _full_energy, _at_me, UMO
+from .test_sovereign_jev_merge import build as build, _Event, _ModelContext, _run, _crowd, _full_energy, _at_me, UMO
 
 
 def normalized(rows):

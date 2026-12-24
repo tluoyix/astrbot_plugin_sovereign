@@ -2,7 +2,7 @@
 import pytest
 
 from astrbot_plugin_sovereign.core import member_boundary
-from .test_private_chat_chain import private_plugin, private_event, flush, drain
+from .test_private_chat_chain import private_plugin as private_plugin, private_event, flush, drain
 
 
 @pytest.mark.asyncio

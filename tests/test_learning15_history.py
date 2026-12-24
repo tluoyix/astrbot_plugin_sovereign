@@ -15,7 +15,7 @@ from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.contract impor
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.history_preview import preview_expression_history
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.profiles import native_message
 from astrbot_plugin_sovereign.scripts import learn15_history as drill
-from .test_expression_sources import SCOPE, group, message  # noqa: F401
+from .test_expression_sources import SCOPE, group as group
 from .test_learning13_sources import linked
 
 ROLE = "role-anonymous"

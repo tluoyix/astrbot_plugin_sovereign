@@ -7,7 +7,7 @@ import pytest
 
 from astrbot_plugin_sovereign.main import SovereignPlugin
 from astrbot_plugin_sovereign.core.sovereign import slang_receipt
-from .test_p3_budget import _issued, _snapshot, core  # noqa: F401
+from .test_p3_budget import _issued, _snapshot, core as core
 
 
 def plugin(core):

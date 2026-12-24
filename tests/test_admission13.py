@@ -1,7 +1,6 @@
 """No offline model, timer or platform can turn a stale opening into a send."""
 from copy import deepcopy
 from datetime import datetime, timezone
-from types import SimpleNamespace as NS
 from unittest.mock import AsyncMock
 
 import pytest

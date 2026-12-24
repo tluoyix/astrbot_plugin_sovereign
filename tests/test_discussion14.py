@@ -8,7 +8,7 @@ import pytest
 from astrbot_plugin_sovereign.core.discussion_llm import LLMDiscussionJudge
 from astrbot_plugin_sovereign.core.sovereign.budget import attached
 from astrbot_plugin_sovereign.core.sovereign.discussion_turn import reuse
-from .test_peer_precheck import setup, event, run, UMO, SELF
+from .test_peer_precheck import setup as setup, event, run, UMO, SELF
 from .test_sovereign_jev_merge import _questions_from, _answers
 
 

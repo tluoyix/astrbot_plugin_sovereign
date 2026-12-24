@@ -17,7 +17,6 @@ from astrbot.api.web import json_response, request
 
 from .api_subsystems import WorldSubsystemsAPIHandlers
 from .defaults import API_PREFIX
-from .models import new_uid
 
 _MAX_STD_BODY = 256 * 1024
 

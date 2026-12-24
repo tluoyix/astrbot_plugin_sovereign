@@ -9,10 +9,10 @@ import pytest
 
 from astrbot_plugin_sovereign.core.sovereign import horizons_receipt as receipts
 from astrbot_plugin_sovereign.core.sovereign.runtime import SovereignCore
-from astrbot_plugin_sovereign.tests.test_p3_injection import Event, IDENT, UMO, env  # noqa: F401
+from astrbot_plugin_sovereign.tests.test_p3_injection import Event, IDENT, UMO, env as env
 from astrbot_plugin_sovereign.tests import test_sovereign_budget as offline
-from astrbot_plugin_sovereign.tests.test_sovereign_budget import core, sdk  # noqa: F401
-from astrbot_plugin_sovereign.tests.test_p4_receipt import rig, bind  # noqa: F401
+from astrbot_plugin_sovereign.tests.test_sovereign_budget import core as core, sdk as sdk
+from astrbot_plugin_sovereign.tests.test_p4_receipt import rig as rig, bind
 
 
 @pytest.fixture

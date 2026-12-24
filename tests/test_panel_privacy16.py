@@ -3,8 +3,10 @@ import pytest
 
 from astrbot_plugin_sovereign.core.sovereign import panel_expression as panel
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.store import Store
-from .test_expression_meaning import setup as expression_setup  # noqa: F401
+from . import test_expression_meaning
 from .test_panel_expression import _prepare, _snapshot, _rows, _ingest, SCOPE
+
+expression_setup = test_expression_meaning.setup
 
 
 @pytest.mark.asyncio

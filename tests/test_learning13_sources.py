@@ -9,7 +9,7 @@ from astrbot_plugin_sovereign.core.integrations import dynamics_learning as brid
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core import member_commands, series_bridge
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.reply_projection import private_material
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.store import Store
-from .test_expression_sources import SCOPE, approved_style, collect, group, message, recall  # noqa: F401
+from .test_expression_sources import SCOPE, approved_style, collect, group as group, message, recall
 
 
 def linked(mid="1"):

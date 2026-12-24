@@ -179,19 +179,6 @@ async def replay_reply(
             path = tmp_path / f"{name}.png"
             Image.new("RGB", (5, 5), "blue").save(path)
             attachments.append({"path": str(path), "desc": f"meme fixture {name}"})
-    visual_plugin = NS(
-        plugin_config=NS(llm_joint_reply=True),
-        _emoji_sender_engine=NS(is_command_event=lambda _event: False),
-        meme_selector=NS(
-            is_path_allowed_for_event=lambda path, _event: (
-                not path.endswith("unavailable.png")
-            )
-        ),
-        is_send_enabled_for_event=lambda event: (
-            event.get_group_id() == "9001"
-            and not event.get_extra("synthetic_media_denied")
-        ),
-    )
 
     async def request_hooks(event, _event_type, request):
         if not internal:

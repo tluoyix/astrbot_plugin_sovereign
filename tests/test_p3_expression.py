@@ -7,9 +7,11 @@ import pytest
 
 from astrbot_plugin_sovereign.core import member_boundary
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core import expression_learning, phrasing
-from .test_expression_meaning import setup as expression_setup  # noqa: F401
+from . import test_expression_meaning
 from .test_expression_sources import SCOPE, approved_style, collect, recall
 from .test_panel_expression import _prepare, _snapshot
+
+expression_setup = test_expression_meaning.setup
 
 pytestmark = pytest.mark.asyncio
 
@@ -163,12 +165,12 @@ async def test_guard_drops_stale_selection_without_replacement(expression_setup,
 
 
 async def test_rejection_survives_host_retry_and_safety_prefix(expression_setup, monkeypatch):
-    from astrbot.core.astr_agent_runtime.main_agent.persona import LLM_SAFETY_MODE_SYSTEM_PROMPT
+    from astrbot_plugin_sovereign.core.sovereign.host_safety import safety_prompt
 
     host, _, engine = expression_setup
     event, request = await _prepare(host, monkeypatch, "retry")
     assert "卧槽" in request.prompt
-    request.system_prompt = LLM_SAFETY_MODE_SYSTEM_PROMPT
+    request.system_prompt = safety_prompt()
     for disabled in (True, False):
         engine.config["expression_style_enabled"] = not disabled
         assert host.sovereign.merge_apply_prompt(event, request)

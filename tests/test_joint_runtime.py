@@ -8,8 +8,8 @@ import pytest
 from astrbot_plugin_sovereign.core.config import parse_runtime_config
 from astrbot_plugin_sovereign.core.sovereign import budget, logic
 from .test_config_concurrency import Config, panel_for
-from .test_fish_heart_bridge import A, SECRET, turn  # noqa: F401
-from .test_peer_precheck import OTHER, counts, event, mode, run, setup  # noqa: F401
+from .test_fish_heart_bridge import A, SECRET, turn as turn
+from .test_peer_precheck import OTHER, counts, event, mode, run, setup as setup
 from .test_working_memory import PROMISE, deliver, room, user
 
 

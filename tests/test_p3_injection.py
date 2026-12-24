@@ -15,7 +15,7 @@ from astrbot_plugin_sovereign.core.sovereign.runtime import SovereignCore
 from astrbot_plugin_sovereign.core.sovereign.world_derive.host_main import WorldSubsystem
 from astrbot_plugin_sovereign.main import SovereignPlugin
 from astrbot_plugin_sovereign.tests import test_sovereign_budget as offline
-from astrbot_plugin_sovereign.tests.test_sovereign_budget import core, sdk  # noqa: F401
+from astrbot_plugin_sovereign.tests.test_sovereign_budget import core as core, sdk as sdk
 from astrbot_plugin_sovereign.tests.test_panel_injection import observe, host, fake_logic, evidence
 
 UMO = "demo:GroupMessage:100"

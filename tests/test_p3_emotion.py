@@ -8,7 +8,7 @@ import pytest
 from astrbot_plugin_sovereign.core.sovereign import baseline, fish_heart_bridge as bridge, logic
 from astrbot_plugin_sovereign.core.sovereign import panel_emotion as panel
 from .test_fish_heart_bridge import A, B, SECRET, Fish, turn  # noqa: F401
-from .test_panel_emotion import case, capture, prepare, read  # noqa: F401
+from .test_panel_emotion import case as case, capture, prepare, read
 
 
 def handoff(c, umo=A):

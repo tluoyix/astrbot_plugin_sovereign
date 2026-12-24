@@ -10,7 +10,7 @@ from astrbot_plugin_sovereign.core.action_receipt import confirmed, visible
 from astrbot_plugin_sovereign.core.agent_bridge import AgentOutput
 from astrbot_plugin_sovereign.core.bridge_tools import BridgeTools
 from astrbot_plugin_sovereign.core.platform_bridge import SendResult, as_send_result
-from .test_jev_decision_layer import jev_plugin
+from .test_jev_decision_layer import jev_plugin as jev_plugin
 from .test_persona_model import drain, flush
 from .test_plugin_lifecycle import At, MockEvent
 

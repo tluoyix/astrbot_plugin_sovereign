@@ -11,7 +11,7 @@ import pytest
 
 from astrbot_plugin_sovereign.core.sovereign import budget, panel_budget, runtime
 from astrbot_plugin_sovereign.main import SovereignPlugin
-from .test_sovereign_budget import BRIEF, CONFLICT, _enter, core  # noqa: F401
+from .test_sovereign_budget import BRIEF, CONFLICT, _enter, core as core
 from .test_sovereign_chain_merge import _Event
 from .test_sovereign_jev_merge import _answers, _questions_from
 

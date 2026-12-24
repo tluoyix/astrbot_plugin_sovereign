@@ -9,7 +9,7 @@ import pytest
 
 from astrbot_plugin_sovereign.core.sovereign import budget, composer, turn_authority
 from astrbot_plugin_sovereign.main import SovereignPlugin
-from .test_sovereign_budget import BRIEF, TOOL, _enter, core, sdk  # noqa: F401
+from .test_sovereign_budget import BRIEF, TOOL, _enter, core as core, sdk as sdk
 from .test_e_facts import _brief
 from .test_sovereign_persona_inject import _core
 

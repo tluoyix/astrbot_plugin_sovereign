@@ -1047,7 +1047,7 @@ async def _run_subprocess(
 async def probe_media_duration(media_path: Path, *, timeout: float = 15.0) -> float:
     """Probe media duration in seconds via `ffprobe`; returns 0.0 on failure."""
     ffprobe_bin = shutil.which("ffprobe")
-    if not ffprobe_bin or not media_path.exists():
+    if not ffprobe_bin or not await asyncio.to_thread(media_path.exists):
         return 0.0
     try:
         rc, stdout, _ = await _run_subprocess(
@@ -1124,7 +1124,7 @@ async def mux_and_compress_native_video(
                 "-i",
                 str(video_path),
             ]
-            has_separate_audio = audio_path is not None and audio_path.exists()
+            has_separate_audio = audio_path is not None and await asyncio.to_thread(audio_path.exists)
             if has_separate_audio:
                 cmd.extend(["-i", str(audio_path), "-map", "0:v:0", "-map", "1:a:0?"])
             else:
@@ -1164,18 +1164,18 @@ async def mux_and_compress_native_video(
                 ]
             )
             rc, _, stderr = await _run_subprocess(cmd, timeout=timeout)
-            if rc != 0 or not output_path.exists():
+            if rc != 0 or not await asyncio.to_thread(output_path.exists):
                 err_msg = stderr.decode("utf-8", errors="ignore").strip()[:240]
                 if idx == len(passes) - 1:
-                    output_path.unlink(missing_ok=True)
+                    await asyncio.to_thread(output_path.unlink, missing_ok=True)
                     raise RuntimeError(f"ffmpeg 压缩封装失败: {err_msg or rc}")
                 continue
 
-            size = output_path.stat().st_size
+            size = (await asyncio.to_thread(output_path.stat)).st_size
             if 0 < size <= max_bytes:
                 return size
 
-    output_path.unlink(missing_ok=True)
+    await asyncio.to_thread(output_path.unlink, missing_ok=True)
     raise MediaSizeLimitExceeded(f"压缩后 MP4 仍超过上限 {max_mb:.1f}MB")
 
 
@@ -1262,7 +1262,7 @@ async def detect_scene_timestamps(
 ) -> list[float]:
     """Detect scene-change timestamps via ffmpeg `select` + `showinfo` with strict timeout."""
     ffmpeg_bin = shutil.which("ffmpeg")
-    if not ffmpeg_bin or not video_path.exists() or duration_sec <= 4.0:
+    if not ffmpeg_bin or not await asyncio.to_thread(video_path.exists) or duration_sec <= 4.0:
         return []
     if _is_low_memory_profile() and float(duration_sec) > 600.0:
         return []
@@ -1370,7 +1370,7 @@ async def extract_keyframes_from_video(
 ) -> list[dict[str, Any]]:
     """Extract timestamped, stamped JPEG keyframes from a local video file."""
     ffmpeg_bin = shutil.which("ffmpeg")
-    if not ffmpeg_bin or not video_path.exists():
+    if not ffmpeg_bin or not await asyncio.to_thread(video_path.exists):
         return []
 
     threads = str(_ffmpeg_threads())
@@ -1396,7 +1396,7 @@ async def extract_keyframes_from_video(
             scene_timestamps=scene_ts,
             danmaku_spikes_sec=danmaku_spikes_sec,
         )
-        output_dir.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(output_dir.mkdir, parents=True, exist_ok=True)
         # Map JPEG quality 50..95 -> ffmpeg mjpeg q:v 10..2
         qscale = max(2, min(12, int(round((100 - max(50, min(95, jpeg_quality))) / 5.0))))
         per_frame_timeout = max(8.0, min(20.0, timeout / max(1, len(timestamps)) * 2.0))
@@ -2116,7 +2116,7 @@ async def _acquire_video_media_in_temp(
                     if bundle["frames"]:
                         return list(bundle["frames"])
                     src_mp4 = Path(bundle["native_video_path"])
-                    if not src_mp4.exists():
+                    if not await asyncio.to_thread(src_mp4.exists):
                         return []
                     fb_max_frames, fb_max_width = resolve_keyframe_budget(
                         opts, has_subtitle=has_subtitle, duration_sec=eff_dur

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from .test_persona_agent import host_fixture, PrivateEvent  # noqa: F401
+from .test_persona_agent import host_fixture as host_fixture, PrivateEvent
 from astrbot.core.pipeline import context_utils
 from astrbot.core.provider.entities import LLMResponse
 from astrbot_plugin_sovereign.core.agent_bridge import AstrBotAgentBridge

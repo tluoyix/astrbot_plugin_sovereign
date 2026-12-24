@@ -382,6 +382,7 @@ def _install_astrbot_test_double() -> None:
         PermissionType=PermissionType,
         event_message_type=decorator,
         command=decorator,
+        llm_tool=decorator,
         permission_type=decorator,
         on_llm_request=decorator,
         on_llm_response=decorator,

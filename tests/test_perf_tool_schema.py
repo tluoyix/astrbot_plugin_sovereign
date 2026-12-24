@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from astrbot_plugin_sovereign.core.sovereign import tool_media as tm
-from .test_sovereign_budget import core, sdk
+from .test_sovereign_budget import core as core, sdk as sdk
 
 
 @pytest.mark.asyncio

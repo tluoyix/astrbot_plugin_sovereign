@@ -231,7 +231,12 @@ class ToolTurn:
         return adapted
 
     async def execute(self, original, context, arguments):
-        from astrbot.core.astr_agent_runtime.tool_executor import FunctionToolExecutor
+        try:
+            from astrbot.core.astr_agent_runtime.tool_executor import FunctionToolExecutor
+        except ModuleNotFoundError as exc:
+            if exc.name != "astrbot.core.astr_agent_runtime":
+                raise
+            from astrbot.core.astr_agent_tool_exec import FunctionToolExecutor
         from mcp.types import CallToolResult, TextContent
 
         if self.authority is not None:

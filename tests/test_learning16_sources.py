@@ -13,7 +13,7 @@ from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.contract impor
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.native import private_projection
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.reply_projection import private_material
 from astrbot_plugin_sovereign.core.sovereign.learning_derive.core.store import Conflict, Store
-from .test_expression_sources import SCOPE, group, message, recall  # noqa: F401
+from .test_expression_sources import SCOPE, group as group, message, recall
 
 OTHER = "q:GroupMessage:42"
 ROLE = "role16"

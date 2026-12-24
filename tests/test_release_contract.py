@@ -21,6 +21,14 @@ def copy_release_tree(destination: Path) -> None:
         shutil.copy2(source, target)
 
 
+def set_repo(root: Path, url: str) -> None:
+    """Set an explicit test URL regardless of the checkout's repository metadata."""
+    path = root / "metadata.yaml"
+    text, matches = re.subn(r"^repo:.*$", f'repo: "{url}"', path.read_text(encoding="utf-8"), flags=re.MULTILINE)
+    assert matches == 1
+    path.write_text(text, encoding="utf-8")
+
+
 def test_plugin_uses_star_autoregistration_without_deprecated_register():
     version = plugin_version(ROOT)
     assert version.startswith("v")
@@ -35,10 +43,9 @@ def test_plugin_version_follows_metadata_yaml(tmp_path):
     metadata = copied / "metadata.yaml"
     changelog = copied / "CHANGELOG.md"
     original = plugin_version(copied)
+    set_repo(copied, "https://example.invalid/sovereign")
     metadata.write_text(
-        metadata.read_text(encoding="utf-8")
-        .replace(f"version: {original}", "version: v9.9.9")
-        .replace('repo: ""', 'repo: "https://example.invalid/sovereign"'),
+        metadata.read_text(encoding="utf-8").replace(f"version: {original}", "version: v9.9.9"),
         encoding="utf-8",
     )
     changelog.write_text(
@@ -51,24 +58,16 @@ def test_plugin_version_follows_metadata_yaml(tmp_path):
 
 def test_release_check_accepts_local_checkout_but_requires_repo_for_public_release(tmp_path):
     assert validate_release(ROOT, allow_empty_repo=True) == []
-    # A local build must not claim an unverified upstream repository.
-    assert any("repo must be a real" in e for e in validate_release(ROOT, allow_empty_repo=False))
     copied = tmp_path / "plugin"
     copy_release_tree(copied)
-    metadata = copied / "metadata.yaml"
-    metadata.write_text(
-        re.sub(
-            r'^\s*repo\s*:\s*.*$',
-            'repo: ""',
-            metadata.read_text(encoding="utf-8"),
-            count=1,
-            flags=re.MULTILINE,
-        ),
-        encoding="utf-8",
-    )
-    assert validate_release(copied, allow_empty_repo=True) == []
-    errors = validate_release(copied, allow_empty_repo=False)
-    assert any("repo must be a real" in error for error in errors)
+    for url in ("", "not-a-url"):
+        set_repo(copied, url)
+        if not url:
+            assert validate_release(copied, allow_empty_repo=True) == []
+        errors = validate_release(copied, allow_empty_repo=False)
+        assert any("repo must be a real" in error for error in errors)
+    set_repo(copied, "https://example.invalid/sovereign")
+    assert validate_release(copied, allow_empty_repo=False) == []
 
 
 def test_release_file_allowlist_excludes_tests_caches_and_development_scripts():
@@ -99,11 +98,7 @@ def test_release_archive_is_deterministic_when_metadata_has_a_real_repo(tmp_path
     # metadata or leaves a dist artifact in the workspace.
     copied = tmp_path / "plugin"
     copy_release_tree(copied)
-    metadata = copied / "metadata.yaml"
-    metadata.write_text(
-        metadata.read_text(encoding="utf-8").replace('repo: ""', 'repo: "https://example.invalid/sovereign"'),
-        encoding="utf-8",
-    )
+    set_repo(copied, "https://example.invalid/sovereign")
 
     first = build_archive(copied, tmp_path / "one.zip")
     second = build_archive(copied, tmp_path / "two.zip")

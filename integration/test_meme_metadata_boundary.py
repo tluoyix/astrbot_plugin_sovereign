@@ -38,11 +38,6 @@ async def test_native_generation_and_commit_store_only_clean_prose(host_fixture,
     from astrbot.core.pipeline import context_utils
 
     ctx, event, calls = host_fixture
-    fake = SimpleNamespace(
-        plugin_config=SimpleNamespace(llm_joint_reply=True, auto_send_meme=True),
-        is_send_enabled_for_event=lambda event: True,
-        meme_selector=SimpleNamespace(is_path_allowed_for_event=lambda path, event: True),
-    )
 
     async def attach_plan(agent_event, event_type, request):
         agent_event._stealer_joint_meme_plan_v1 = SimpleNamespace(candidates=[object()], resolve=lambda *_: pytest.fail("retired peer invoked"))

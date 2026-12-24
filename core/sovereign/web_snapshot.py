@@ -302,7 +302,6 @@ def parse_logic_chains(raw_text: str, day: str, limit: int = 40) -> dict:
 
 # ---------------------------------------------------------------- 自测
 if __name__ == "__main__":
-    from collections import namedtuple
 
     # --- 快照 ---
     class FakeEnergy:

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
-logger = logging.getLogger("sovereign.sdk.bus")
+from astrbot.api import logger
+
 EVENT_NAMES = ("on_turn_ingested", "after_reply_sent", "on_idle_tick", "on_persona_changed")
 MIDDLEWARE_NAMES = ("before_reply_context", "after_reply_draft")
 T = TypeVar("T")
